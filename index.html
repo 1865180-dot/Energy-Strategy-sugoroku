@@ -312,6 +312,31 @@ tr.hid td{opacity:0}tr.shw td{animation:pop .5s both}
 .pawn .pchar{filter:none;text-shadow:0 3px 2px rgba(0,0,0,.35)}
 @keyframes sway{from{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) rotate(-4deg)}to{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) rotate(4deg)}}
 @keyframes popup{0%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(0)}70%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(1.4)}100%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(1)}}
+
+/* エナジーレア */
+.rarity span{background-size:100% 100%}
+.caps.rainbow{background:conic-gradient(#ff4d4d,#ff9f1a,#ffd400,#3ecf5a,#2e86de,#9b59b6,#ff4d4d);box-shadow:0 0 30px 10px rgba(255,255,255,.8),0 0 60px 20px rgba(255,214,0,.6);border-color:#fff}
+.erov{background:transparent!important}
+.erov .gmac{filter:drop-shadow(0 0 20px rgba(120,180,255,.7))}
+.gmac.quake{animation:erquake .08s linear infinite}
+@keyframes erquake{0%{transform:translate(-6px,3px) rotate(-3deg)}25%{transform:translate(5px,-4px) rotate(3deg)}50%{transform:translate(-4px,-2px) rotate(-2deg)}75%{transform:translate(6px,4px) rotate(2deg)}100%{transform:translate(0,0)}}
+.erdark{position:fixed;inset:0;z-index:43;background:#02040c;opacity:0;transition:opacity .8s;pointer-events:none}
+.erdark.on{opacity:.93}.erdark.out{opacity:0;transition:opacity .5s}
+.erflash{position:fixed;inset:0;z-index:62;pointer-events:none;animation:erflash .9s both}
+.erflash span{position:absolute;font-size:120px;filter:drop-shadow(0 0 20px #fff59d)}
+.erflash span:nth-child(1){left:12%;top:8%}.erflash span:nth-child(2){right:14%;top:14%;font-size:90px}.erflash span:nth-child(3){left:45%;top:2%;font-size:150px}
+@keyframes erflash{0%{background:rgba(255,255,255,0);opacity:1}8%{background:rgba(255,255,255,.95)}16%{background:rgba(255,255,255,0)}26%{background:rgba(255,255,255,.8)}36%{background:rgba(255,255,255,0)}85%{opacity:1}100%{opacity:0}}
+.erlabel{position:absolute;top:-30px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:2rem;font-weight:900;background:linear-gradient(90deg,#ff4d4d,#ff9f1a,#ffd400,#3ecf5a,#2e86de,#9b59b6);-webkit-background-clip:text;background-clip:text;color:transparent;animation:charin .6s both;filter:drop-shadow(0 0 8px rgba(255,255,255,.6))}
+.ercity{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center}
+.ercity .erwhy{color:#fff59d;font-size:1.8rem;font-weight:900;margin-bottom:14px;opacity:0;transition:opacity .6s .8s;text-shadow:0 0 12px #ffd400}
+.ercity.on .erwhy{opacity:1}
+.ercity .sky{display:flex;align-items:flex-end;gap:6px;justify-content:center;width:100%}
+.ercity .bld{background:#141a2b;border-radius:4px 4px 0 0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:8px;box-sizing:border-box}
+.ercity .bld i{width:12px;height:14px;background:#2a3148;border-radius:2px;transition:background .3s,box-shadow .3s}
+.ercity.on .bld i{background:#ffe066;box-shadow:0 0 8px 2px rgba(255,214,0,.8)}
+.mbox.er{border-image:linear-gradient(90deg,#ff4d4d,#ff9f1a,#ffd400,#3ecf5a,#2e86de,#9b59b6) 1;box-shadow:0 0 40px rgba(255,214,0,.7)}
+.pi2.er{background:linear-gradient(90deg,#fff3b0,#d9f7ff);border-radius:8px;padding:0 4px}
+.rarity{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -433,14 +458,15 @@ const act=(p,id)=>isBroken(p,id)?0:own(p,id);
 const boostOf=id=>!G?1:G.up===id?1.5:G.down===id?.5:1;
 const co2Of=p=>PL.reduce((a,x)=>a+act(p,x.id)*x.co2,0);
 const fuelOf=(p,m=1)=>Math.round(PL.reduce((a,x)=>a+act(p,x.id)*x.fuel*(x.tag==='fire'?m:1),0));
-const valOf=p=>Math.round(PL.reduce((a,x)=>a+own(p,x.id)*x.price,0)/2);
+const FUS_OUT=15;
+const valOf=p=>Math.round(PL.reduce((a,x)=>a+own(p,x.id)*x.price,0)/2)+(p.fus||0)*150+(p.space||0)*80;
 const sg=v=>(v>0?'+':v<0?'−':'±')+Math.abs(Math.round(v)).toLocaleString()+'億円';
-const plIcons=p=>PL.filter(x=>own(p,x.id)).map(x=>`<span class="pi2 ${isBroken(p,x.id)?'brk':''}" title="${x.n}">${x.i}<small>×${own(p,x.id)}</small>${isBroken(p,x.id)?'<em>停止中</em>':''}</span>`).join('')||'なし';
+const plIcons=p=>PL.filter(x=>own(p,x.id)).map(x=>`<span class="pi2 ${isBroken(p,x.id)?'brk':''}" title="${x.n}">${x.i}<small>×${own(p,x.id)}</small>${isBroken(p,x.id)?'<em>停止中</em>':''}</span>`).join('')+((p.fus?`<span class="pi2 er" title="核融合発電所">⚛<small>核融合×${p.fus}</small></span>`:'')+(p.space?`<span class="pi2 er" title="宇宙太陽光パネル">🛰<small>×${p.space}</small></span>`:''))||'なし';
 function supplyOf(p,f={}){let s=0,lost=0;
  PL.forEach(x=>{const c=act(p,x.id);if(!c||!x.out)return;
   const k=x.tag==='sun'?(f.sun??1):x.tag==='wind'?(f.wind??1):x.tag==='water'?(f.water??1):(x.tag==='nuc'&&f.nucStop)?0:1;
   const o=x.out*c*boostOf(x.id);s+=o*k;if(k<1)lost+=o*(1-k);});
- const backup=Math.min(own(p,'bat')*4,Math.round(lost));return{s:Math.round(s),lost:Math.round(lost),backup,tot:Math.round(s)+backup};}
+ const backup=Math.min(own(p,'bat')*4,Math.round(lost)),ex=(p.fus||0)*FUS_OUT+(p.space||0)*10;return{s:Math.round(s)+ex,lost:Math.round(lost),backup,tot:Math.round(s)+ex+backup};}
 
 /* ===== 盤面（30マスの周回コース） ===== */
 const TYPE={S:['🏁','スタート'],A:['🏗️','建て増し'],G:['🎰','ガチャ'],D:['🌪️','災害'],L:['🍀','ラッキー'],W:['⛅','天気'],N:['🌍','世界'],T:['💡','技術'],V:['🗣️','市民の声'],Q:['❓','クイズ'],R:['🎲','大勝負'],M:['💴','電力市場']};
@@ -526,8 +552,12 @@ const ITEMS={
  cpn:{i:'🎟️',n:'建設割引券',r:'R',d:'次の建て増しマスで、1つ半額',keep:1},
  dash:{i:'👟',n:'ダッシュシューズ',r:'R',d:'自分の番に使うと、ルーレットの数 +3',keep:1,use:1},
  gold:{i:'🌟',n:'ゴールデン補助金',r:'SR',d:'すぐに +80億円'},
- free:{i:'🏗️',n:'無料建設券',r:'SR',d:'好きな発電所を1つ、ただで建てる'}};
-const RAR={N:{p:55,n:'ノーマル',c:'#7f8c8d'},R:{p:35,n:'レア',c:'#2e86de'},SR:{p:10,n:'スーパーレア',c:'#f1b400'}};
+ free:{i:'🏗️',n:'無料建設券',r:'SR',d:'好きな発電所を1つ、ただで建てる'},
+ fus:{i:'⚛',n:'核融合発電所',r:'ER',d:'1つただで建つ。電気 +15、CO2ゼロ、燃料代ゼロ、災害でも止まらない'},
+ space:{i:'🛰',n:'宇宙太陽光パネル',r:'ER',d:'最後まで毎年末、電気 +10。宇宙にあるので天気や災害の影響なし'},
+ rul:{i:'🎡',n:'ルーレットの支配者',r:'ER',d:'次の大ルーレットで、プラスとマイナスの行き先を自分で選べる',keep:1}};
+const RAINBOW='linear-gradient(90deg,#ff4d4d,#ff9f1a,#ffd400,#3ecf5a,#2e86de,#9b59b6)';
+const RAR={N:{p:50,n:'ノーマル',c:'#7f8c8d'},R:{p:35,n:'レア',c:'#2e86de'},SR:{p:10,n:'スーパーレア',c:'#f1b400'},ER:{p:5,n:'エナジーレア',c:RAINBOW}};
 const GACHA_MORE=30,MAXITEM=4;
 
 /* ===== エネルギークイズ ===== */
@@ -569,7 +599,7 @@ function renderSetup(){
   <li>🏗️ <b>建て増しマス</b>で発電所をふやせます。こわすことはできません。</li>
   <li>🌪️ <b>災害マス</b>では、自分の発電方法が1つ、<b>${BROKEN_YEARS}年間止まります</b>。</li>
   <li>🍀 <b>ラッキーマス</b>では、いいことが起きます（災害マスと同じ3つ）。</li>
-  <li>🎰 <b>ガチャマス</b>でアイテムが手に入ります。</li>
+  <li>🎰 <b>ガチャマス</b>でアイテムが手に入ります。5%で<b>エナジーレア</b>！</li>
   <li>🎡 <b>4年に1度の大ルーレット</b>で、大きく伸びる発電方法（プラス）と、大きく落ちる発電方法（マイナス）が決まります。</li>
   <li>📰 毎年はじめに、その年の<b>できごと</b>が発表されます。</li>
   <li>💴 電力市場　❓ クイズ　🎲 大勝負　🏁 スタートを通ると補助金。</li>
@@ -735,12 +765,16 @@ function plWheel(ids,title,sub,col){return new Promise(async res=>{const n=ids.l
  if(SND&&!RM)for(let k=0;k<18;k++)setTimeout(()=>sfx('tick'),k*k*9);
  await sleep(RM?100:3150);const x=PM[ids[idx]],r=document.createElement('div');r.className='rlres';r.innerHTML=`<span style="font-size:.7em">${x.i}${x.n}</span>`;document.body.appendChild(r);sfx('hop');
  await sleep(RM?100:900);r.remove();ov.classList.add('hidden');res(ids[idx]);});}
+function bigLeft(){for(let y=G.year+1;y<=G.years;y++)if((y-1)%4===0)return true;return false;}
+async function rulerPick(p,ids,title,col,not){sfx('era');return modal({icon:'🎡',cls:'gold er',title:`🎡 ${esc(p.name)}さんが決める：${title}`,body:'ルーレットの支配者を使います。えらんでください。',buttons:ids.filter(id=>id!==not).map(id=>({label:`${PM[id].i} ${PM[id].n}`,v:id}))});}
 async function bigRoulette(){const ids=GEN.map(x=>x.id),last=Math.min(G.years,G.year+3);sfx('fan');fireworks(2);
  await modal({icon:'🎡',cls:'gold',title:'4年に1度の大ルーレット！',body:`これから<b>${yr(G.year)}年〜${yr(last)}年</b>の${last-G.year+1}年間、<br><b class="okc">📈 プラス</b>の発電方法は<b>発電が1.5倍</b>、<b class="ng">📉 マイナス</b>の発電方法は<b>発電が半分</b>になります。<br>決まった瞬間、1つにつき <b class="okc">+10億円</b> ／ <b class="ng">−10億円</b>！`,buttons:[{label:'📈 プラスのルーレットを回す',v:1}]});
- const up=await plWheel(ids,'📈 プラスのルーレット','1.5倍になるのは…','#1e9e5a');
+ const ruler=G.P.find(p=>p.items.includes('rul'));
+ if(ruler){ruler.items.splice(ruler.items.indexOf('rul'),1);renderSide();fireworks(3);await banner(`🎡 ${esc(ruler.name)}さんは ルーレットの支配者！`,'プラスとマイナスを自分で決めます',ruler.color,1600);}
+ const up=ruler?await rulerPick(ruler,ids,'📈 プラス（1.5倍）'):await plWheel(ids,'📈 プラスのルーレット','1.5倍になるのは…','#1e9e5a');
  sfx('fan');confetti(50);G.up=up;G.down=null;renderHud();renderSide();
  await modal({icon:PM[up].i,cls:'good',title:`📈 プラス：${PM[up].n}！`,body:`${UPX[up]}<br>${last-G.year+1}年間、<b>${PM[up].n}の発電が1.5倍</b>！${gainTbl(up,10)}`,buttons:[{label:'📉 マイナスのルーレットを回す',v:1,cls:'risky'}]});
- let dn=await plWheel(ids,'📉 マイナスのルーレット','半分になるのは…','#c0392b');
+ let dn=ruler?await rulerPick(ruler,ids,'📉 マイナス（半分）','',up):await plWheel(ids,'📉 マイナスのルーレット','半分になるのは…','#c0392b');
  while(dn===up){await banner('プラスと同じだった！','もう一度回します','#c0392b',1100);dn=await plWheel(ids,'📉 マイナスのルーレット','半分になるのは…','#c0392b');}
  G.down=dn;await eventFx('warn');renderHud();renderSide();
  await modal({icon:PM[dn].i,cls:'warn',title:`📉 マイナス：${PM[dn].n}…`,body:`${DOWNX[dn]}<br>${last-G.year+1}年間、<b>${PM[dn].n}の発電が半分</b>。${gainTbl(dn,-10)}`,buttons:[{label:'OK ▶',v:1}]});}
@@ -778,11 +812,11 @@ async function luckySq(p){G.lused=G.lused||[];let av=LUCK.filter(e=>!G.lused.inc
  const m0=p.money;const msg=e.gacha?'':e.f(p);renderSide();if(p.money>m0)floatMoney(p.money-m0);
  await modal({cls:'good',raw:`<span class="evcat" style="background:#2fae6a">🍀 ラッキーマス</span><div class="bigitem">${e.i}</div><h2>${e.t}</h2><p class="evx">${e.x}</p>${msg?`<p class="okc"><b>${msg}</b></p>`:''}`,buttons:[OK]});
  if(e.gacha){p.luckyG=(p.luckyG||0)+1;const k=rollItem(),it=ITEMS[k],rr=RAR[it.r];p.gacha++;await capsule(rr,it.r);const m=await giveItem(p,k);
-  await modal({cls:it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${m?`<p class="okc"><b>${m}</b></p>`:''}`,buttons:[OK]});}
+  await modal({cls:it.r==='ER'?'gold er':it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${m?`<p class="okc"><b>${m}</b></p>`:''}`,buttons:[OK]});}
  renderSide();}
 
 /* ===== ガチャ ===== */
-function rollItem(){let r=Math.random()*100,rr='N';for(const k of ['SR','R','N']){if(r<RAR[k].p){rr=k;break;}r-=RAR[k].p;}
+function rollItem(){let r=Math.random()*100,rr='N';for(const k of ['ER','SR','R','N']){if(r<RAR[k].p){rr=k;break;}r-=RAR[k].p;}
  return pick(Object.keys(ITEMS).filter(k=>ITEMS[k].r===rr));}
 async function gachaSq(p){let paid=false;
  await modal({icon:'🎰',cls:'gold',title:'ガチャマス！',body:`1回むりょうでガチャを引けます。<div class="rarity">${Object.entries(RAR).map(([k,v])=>`<span style="background:${v.c}">${v.n} ${v.p}%</span>`).join('')}</div>`,buttons:[{label:'🎰 ガチャを引く！',v:1}]});
@@ -790,20 +824,44 @@ async function gachaSq(p){let paid=false;
   await capsule(rr,it.r);
   const msg=await giveItem(p,k);
   const more=!paid&&p.money>=GACHA_MORE;
-  const v=await modal({cls:it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${msg?`<p class="okc"><b>${msg}</b></p>`:''}`,
+  const v=await modal({cls:it.r==='ER'?'gold er':it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${msg?`<p class="okc"><b>${msg}</b></p>`:''}`,
    buttons:more?[{label:`🎰 もう1回（${GACHA_MORE}億円）`,v:2,cls:'risky'},{label:'やめておく ▶',v:1,cls:'sub'}]:[OK]});
   if(v===2){paid=true;p.money-=GACHA_MORE;floatMoney(-GACHA_MORE);renderSide();continue;}
   break;}}
-async function capsule(rr,r){const ov=$('rlov');ov.innerHTML=`<div class="gwrap"><div class="gmac">🎰</div><div class="caps" style="--cc:${rr.c}"></div></div>`;ov.classList.remove('hidden');
+async function capsule(rr,r){const ov=$('rlov'),er=r==='ER';
+ ov.innerHTML=`<div class="gwrap"><div class="gmac">🎰</div><div class="caps ${er?'rainbow':''}" style="--cc:${er?'#fff':rr.c}"></div></div>`;ov.classList.remove('hidden');
+ if(er){await energyRare(ov);return;}
  if(SND&&!RM)for(let k=0;k<8;k++)setTimeout(()=>sfx('tick'),k*120);
  await sleep(RM?80:1300);if(r==='SR'){fireworks(4);confetti(80);sfx('fan');}else if(r==='R'){confetti(30);sfx('good');}else sfx('coin');
  ov.querySelector('.caps').classList.add('open');await sleep(RM?50:500);ov.classList.add('hidden');}
+/* エナジーレアの演出：暗くなる→ガチャ機が震える→雷と虹色カプセル→街の明かりがいっせいにつく */
+async function energyRare(ov){const caps=ov.querySelector('.caps'),mac=ov.querySelector('.gmac');caps.style.visibility='hidden';
+ const dk=document.createElement('div');dk.className='erdark';document.body.appendChild(dk);
+ if(SND&&!RM)for(let k=0;k<8;k++)setTimeout(()=>sfx('tick'),k*120);
+ await sleep(RM?50:1000);dk.classList.add('on');ov.classList.add('erov');
+ await sleep(RM?50:900);mac.classList.add('quake');sfx('boss');
+ await sleep(RM?50:1500);
+ const fl=document.createElement('div');fl.className='erflash';fl.innerHTML='<span>⚡</span><span>⚡</span><span>⚡</span>';document.body.appendChild(fl);sfx('thunder');
+ await sleep(RM?50:350);mac.classList.remove('quake');caps.style.visibility='';caps.style.animation='none';void caps.offsetWidth;caps.style.animation='';
+ await sleep(RM?50:900);
+ const lab=document.createElement('div');lab.className='erlabel';lab.textContent='⚡ エナジーレア ⚡';ov.querySelector('.gwrap').appendChild(lab);
+ await sleep(RM?50:900);caps.classList.add('open');fl.remove();
+ await sleep(RM?50:500);
+ const city=document.createElement('div');city.className='ercity';
+ let h='';for(let b=0;b<14;b++){const ht=70+((b*37)%5)*28,w=44+((b*13)%3)*14;let win='';for(let k=0;k<Math.floor(ht/22)*2;k++)win+=`<i style="transition-delay:${(RM?0:.15+Math.random()*1.1).toFixed(2)}s"></i>`;h+=`<div class="bld" style="height:${ht}px;width:${w}px">${win}</div>`;}
+ city.innerHTML=`<div class="erwhy">⚡ 街の明かりがいっせいについた！</div><div class="sky">${h}</div>`;dk.appendChild(city);
+ await sleep(RM?30:300);city.classList.add('on');sfx('era');
+ await sleep(RM?50:1500);fireworks(6);confetti(140);sfx('fan');
+ await sleep(RM?50:1400);ov.classList.add('hidden');ov.classList.remove('erov');dk.classList.add('out');await sleep(RM?20:500);dk.remove();}
 async function giveItem(p,k){const it=ITEMS[k];
  if(k==='sub'){p.money+=20;floatMoney(20);renderSide();return'+20億円！';}
  if(k==='gold'){p.money+=80;floatMoney(80);renderSide();return'+80億円！';}
  if(k==='free'){const ok=GEN.concat([PM.bat]).filter(x=>!x.max||own(p,x.id)<x.max);
   const id=await modal({icon:'🏗️',cls:'gold',title:'無料建設券！ 好きな発電所を1つ',body:'えらんだ発電所を、ただで建てます。',buttons:ok.map(x=>({label:`${x.i} ${x.n}`,v:x.id}))});
   p.pl[id]=own(p,id)+1;p.adds++;renderSide();return`${PM[id].i} ${PM[id].n}をただで建てた！`;}
+ if(k==='fus'){p.fus=(p.fus||0)+1;p.adds++;renderSide();return'⚛ 核融合発電所が完成！ 電気 +15';}
+ if(k==='space'){p.space=(p.space||0)+1;renderSide();return'🛰 宇宙太陽光パネルが動き出した！ 毎年末 電気 +10';}
+ if(k==='rul'){if(!bigLeft()){p.money+=40;floatMoney(40);renderSide();return'もう大ルーレットがないので、+40億円にかえた';}p.items.push(k);renderSide();return'🎒 次の大ルーレットで使います';}
  if(p.items.length>=MAXITEM){p.money+=20;floatMoney(20);renderSide();return`アイテムがいっぱい（${MAXITEM}つまで）なので、20億円にかえた`;}
  p.items.push(k);renderSide();return'🎒 アイテムに入れた';}
 async function useItem(p,j){if(G.busy)return;const k=p.items[j],it=ITEMS[k];if(!it||!it.use)return;
