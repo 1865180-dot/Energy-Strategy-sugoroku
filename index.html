@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>エネルギー戦略すごろく（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#22313a;--sub:#5a6b74;--line:#e2e8ee;--accent:#23905c;--accent2:#176b43;--bad:#c0392b;--rx:46deg;--ground:#cfe7a6;--ground2:#b6d98a;--sky1:#bfe6ff;--sky2:#8fc9f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Noto Sans JP",Meiryo,sans-serif;color:var(--ink);line-height:1.6;background:radial-gradient(ellipse at 50% 30%,var(--sky1),var(--sky2)) fixed;min-height:100vh;overflow-x:hidden;transition:background 1.5s}
+header{background:linear-gradient(90deg,#8a5a2b,#1f8a57,#2a9fc9);color:#fff;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.15);position:relative;z-index:5}
+header h1{font-size:1.08rem;margin:0;letter-spacing:.05em}
+.hbtn{background:rgba(255,255,255,.22);box-shadow:none;padding:3px 12px;font-size:.85rem;border-radius:999px}
+.hbtn:active{transform:none;box-shadow:none}
+main{max-width:1440px;margin:0 auto;padding:8px}
+.card{background:#fff;border-radius:18px;padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 0 rgba(30,60,80,.12),0 10px 24px rgba(30,60,80,.1);animation:pop .35s both}
+.hero{text-align:center}.hero h2{font-size:1.8rem;color:#1f7a4d;margin:4px 0}
+.hero .icons{font-size:44px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}.hero .icons span{animation:float 3s ease-in-out infinite;display:inline-block}
+.hero .icons span:nth-child(2n){animation-delay:.6s}.hero .icons span:nth-child(3n){animation-delay:1.2s}
+h2{font-size:1.15rem;margin:4px 0 10px}
+button{font:inherit;border:none;border-radius:14px;padding:10px 20px;background:var(--accent);color:#fff;cursor:pointer;font-weight:800;box-shadow:0 5px 0 var(--accent2);transition:transform .1s,box-shadow .1s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent2)}
+button.sub{background:#fff;color:var(--accent);border:2px solid var(--accent);box-shadow:0 5px 0 #bfe3cf}
+button:disabled{background:#b7c2bc;box-shadow:0 5px 0 #98a49d;cursor:not-allowed;color:#eef}
+button.big{font-size:1.15rem;padding:13px 30px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nbtn{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:0 4px 0 var(--line);min-width:60px;font-size:1.05rem}
+.nbtn.sel{border-color:var(--accent);background:#e7f7ee;box-shadow:0 4px 0 var(--accent)}
+select,.prow input{font:inherit;padding:7px;border:2px solid #cbd6dc;border-radius:10px}
+.prow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed var(--line)}
+.prow input{width:210px}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;flex:none;font-size:.85rem}
+ul.rules li{margin-bottom:3px}
+.small{font-size:.85rem;color:var(--sub)}
+.etl{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:6px}.etl span{background:#f4efe4;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:700}
+/* ===== 盤面 ===== */
+.game{display:grid;grid-template-columns:1fr 320px;gap:8px;align-items:start}
+@media(max-width:960px){.game{grid-template-columns:1fr}}
+.stage{position:relative;height:calc(100vh - 62px);min-height:470px;overflow:hidden;border-radius:20px;background:linear-gradient(var(--sky1),var(--sky2) 70%);transition:background 1.5s}
+.cam{position:absolute;inset:0;perspective:1100px;perspective-origin:50% 15%}
+.tilt{position:absolute;left:50%;top:62%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) scale(var(--z,1))}
+.map{position:absolute;left:0;top:0;width:1820px;height:1220px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.map>svg{position:absolute;left:0;top:0}
+.board-base{position:absolute;left:-30px;top:-30px;width:1880px;height:1280px;border-radius:40px;background:linear-gradient(135deg,#8a5a34,#6b4226);box-shadow:0 26px 0 #4a2d18;transform:translateZ(-2px)}
+.nd{position:absolute;transform:translate(-50%,-50%);transform-style:preserve-3d}
+.sq{width:64px;height:64px;border-radius:14px;color:#fff;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 7px 0 rgba(0,0,0,.3),inset 0 0 0 3px rgba(255,255,255,.5);line-height:1.05}
+.sq .si{font-size:24px}.sq .sl{font-size:10px;margin-top:2px;white-space:nowrap}
+.sq.G{background:#3bb36b}.sq.B{background:#e2483a}.sq.Q{background:#9b5fd6}.sq.K{background:#f2b81c;color:#5a3d00}.sq.C{background:#5b3a7a}
+.sq.H{background:linear-gradient(#ffd34d,#f0a500);color:#5a3d00}.sq.P{background:#2a6fd6;width:84px;height:84px;border-radius:50%;border:5px solid #fff}
+.sq.S,.sq.E{background:linear-gradient(135deg,#fff8d0,#ffcf4d);color:#7a4b00;width:96px;height:80px}
+.sq.P .si{font-size:26px}.sq.S .si,.sq.E .si{font-size:30px}
+.nd.cand .sq{animation:candp .7s infinite alternate}
+.nd.lit .sq{box-shadow:0 0 0 6px #ffd34d,0 0 30px 10px #fff3a8}
+.bb{position:absolute;transform-style:preserve-3d}
+.bb>.up{position:absolute;left:0;bottom:0;transform:translateX(-50%) rotateX(calc(-1 * var(--rx)));transform-origin:50% 100%;white-space:nowrap}
+.deco>.up{font-size:var(--fs,40px);line-height:1;filter:drop-shadow(0 4px 2px rgba(0,0,0,.25))}
+.deco.sway>.up{animation:sway 3s ease-in-out infinite alternate}
+.deco.pop>.up{animation:popup .9s both}
+.stopsign>.up{background:#e2483a;color:#fff;font-weight:800;font-size:15px;padding:2px 12px;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.fork>.up{background:#fff;color:#2a6fd6;font-weight:800;font-size:14px;padding:2px 10px;border-radius:10px;border:3px solid #2a6fd6}
+#pawns{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;transform:translateZ(3px)}
+.pawn{position:absolute;width:0;height:0;transform-style:preserve-3d;transition:left .26s ease,top .26s ease}
+.pawn .psh{position:absolute;width:34px;height:14px;left:-17px;top:-7px;border-radius:50%;background:rgba(0,0,0,.3)}
+.pawn .pst{position:absolute;left:-30px;bottom:0;width:60px;transform-origin:50% 100%;transform:rotateX(calc(-1 * var(--rx)));display:flex;flex-direction:column;align-items:center}
+.pawn .phop{display:flex;flex-direction:column;align-items:center;position:relative}
+.pawn .pbody{width:54px;height:54px;border-radius:50%;background:#fff;border:4px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative}
+.pawn .pbody b{position:absolute;right:-8px;top:-8px;background:var(--c);color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.pawn .pegs{display:flex;gap:2px;margin-top:-2px;height:9px}.pawn .pegs i{width:8px;height:8px;border-radius:50%;background:var(--c);border:1px solid #fff}
+.pawn .pbase{width:38px;height:14px;margin-top:-1px;background:var(--c);clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-radius:0 0 6px 6px;filter:brightness(.8)}
+.pawn .pchar{position:absolute;top:-34px;left:26px;font-size:30px;animation:bob .6s ease-in-out infinite alternate;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.pawn.cur .pbody{box-shadow:0 0 0 4px #fff,0 0 18px 7px var(--c)}
+.pawn.cur .phop{animation:bob .8s ease-in-out infinite alternate}
+.pawn.hop .phop{animation:hop .26s ease-out}
+.pawn.done{opacity:.8}
+/* HUD */
+.hud{position:absolute;left:10px;right:10px;top:8px;z-index:4;pointer-events:none}
+.hud .box{background:rgba(255,255,255,.95);border-radius:14px;padding:6px 12px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.eras{display:flex;gap:3px}
+.eras span{flex:1;text-align:center;font-size:.72rem;font-weight:800;padding:2px 0;border-radius:8px;background:#eee;color:#888;white-space:nowrap;overflow:hidden}
+.eras span.past{background:#d9efe0;color:#2f6b4f}.eras span.now{background:#ffd34d;color:#5a3d00;box-shadow:0 0 0 2px #f0a500;transform:scale(1.06)}
+.mbar{height:12px;background:#e3e9ec;border-radius:999px;overflow:hidden;position:relative;margin-top:4px}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#b08a5a,#8bd36a,#4aa3df,#b06ad9);transition:width .9s}
+.mbar span{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.9)}
+.hrow{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:.88rem;flex-wrap:wrap}
+.chips span{display:inline-block;background:#f3e9fb;border:2px solid #c7a6e6;border-radius:999px;padding:0 8px;margin-left:4px;font-size:.78rem}
+/* サイド */
+.side .turn{background:#fff;border-radius:18px;padding:10px 12px;border:5px solid;box-shadow:0 6px 0 rgba(30,60,80,.12);margin-bottom:8px;text-align:center}
+.tname{font-size:1.15rem;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.money{font-size:1.35rem;font-weight:800;color:#8a5a00}.money.neg{color:var(--bad)}
+.tsub{color:var(--sub);font-size:.85rem;margin-bottom:6px}
+#spin{width:100%;font-size:1.2rem;padding:12px;background:linear-gradient(#ff9f2e,#ff7a1a);box-shadow:0 6px 0 #c4520a}
+#spin:not(:disabled){animation:pulse 1.4s infinite}
+.hand{margin-top:8px;text-align:left}
+.cardc{display:flex;gap:6px;align-items:center;background:#eef6fd;border:2px solid #9cc8ef;border-radius:10px;padding:4px 9px;margin-top:5px;font-weight:700;font-size:.86rem;cursor:pointer;width:100%;color:var(--ink);box-shadow:none;text-align:left}
+.cardc:active{transform:none;box-shadow:none}.cardc span{font-size:1.2rem}.cardc.new{animation:glow 1.2s 2}
+.branch{margin-top:8px}.branch button{width:100%;margin-top:6px;text-align:left;background:#fff;color:var(--ink);border:3px solid #2a6fd6;box-shadow:0 4px 0 #9cc8ef;font-size:.92rem}
+.plist{background:#fff;border-radius:18px;padding:6px 10px;box-shadow:0 6px 0 rgba(30,60,80,.12);margin-bottom:8px}
+.pr{display:grid;grid-template-columns:24px 1fr 80px 64px 26px;gap:4px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--line);font-size:.84rem}
+.pr:last-child{border-bottom:none}.pr.now{background:#fffbea;border-radius:8px}
+.pr .pn{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.pr .pm{text-align:right;font-weight:800;color:#8a5a00}.pr .pm.neg{color:var(--bad)}
+.eracard{background:#fffaf0;border-radius:18px;padding:8px 12px;box-shadow:0 6px 0 rgba(30,60,80,.12);font-size:.85rem}
+.eracard b{font-size:1rem}
+/* ルーレット */
+.rlov{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(10,20,40,.3)}
+.rlov.hidden{display:none}
+.rlwrap{position:relative;width:300px;height:300px;animation:zoomin .4s both}
+.rlwrap .ptr{position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:44px;color:#e2483a;z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.rlwrap svg{width:300px;height:300px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.rlres{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:120px;font-weight:800;color:#fff;text-shadow:0 6px 0 #ff7a1a,0 0 30px rgba(0,0,0,.4);z-index:46}
+.rlres span{display:block;animation:starpop .5s both}
+/* モーダル */
+.ov{position:fixed;inset:0;background:rgba(20,30,40,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+.ov.hidden{display:none}
+.mbox{background:#fff;border-radius:22px;padding:18px 22px;max-width:640px;width:100%;max-height:94vh;overflow:auto;text-align:center;border:5px solid #9cc8ef;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:zoomin .35s cubic-bezier(.2,.9,.3,1.3) both}
+.mbox.warn{border-color:#f08a3a}.mbox.good{border-color:#4cc38a}.mbox.quiz{border-color:#9b78d6}.mbox.gold{border-color:#f0c64a;background:linear-gradient(180deg,#fffbea,#fff)}
+.mbox.dark{background:radial-gradient(circle at 50% 0,#3b2c4a,#140f1c);color:#eee;border-color:#6a4a8a}
+.mbox.era{max-width:720px;border:none;padding:0;background:#f7ecd2;overflow:auto;max-height:92vh}
+.eratop{padding:10px 18px;color:#fff;background:linear-gradient(135deg,var(--ec1),var(--ec2))}
+.eratop .ei{font-size:52px;line-height:1.1;animation:starpop .7s both}.eratop h2{font-size:1.7rem;margin:0;letter-spacing:.1em}.eratop small{font-size:1rem;opacity:.95}
+.erabody{padding:8px 22px 6px;text-align:left;background:repeating-linear-gradient(0deg,#f7ecd2 0 28px,#f2e3c2 28px 29px)}
+.erabody li{margin-bottom:4px}
+.micon{font-size:60px;line-height:1.2;animation:starpop .5s both}
+.mbox h2{font-size:1.35rem;margin:4px 0 8px}
+.mbody{font-size:1.02rem}
+.memo{font-size:.9rem;color:var(--sub);background:#f4f7f9;border-radius:10px;padding:8px 12px;text-align:left;margin:10px 0 0}
+.mbox.dark .memo{background:rgba(255,255,255,.08);color:#ddd}
+.mbtns{display:flex;flex-direction:column;gap:9px;margin-top:14px;position:sticky;bottom:-18px;background:inherit;padding:8px 0 4px}
+.mbox.era .mbtns{padding:10px 22px 14px;margin:0;background:#f7ecd2;position:sticky;bottom:0;box-shadow:0 -6px 12px rgba(247,236,210,.9)}
+.mbtns button{width:100%}
+.mbtns.choices button{background:#fff;color:var(--ink);border:3px solid #b79ee0;box-shadow:0 4px 0 #d9ccf0;text-align:left}
+.ng{color:var(--bad);font-weight:800}.okc{color:#1a8a4d;font-weight:800}
+.qprog{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.qprog span{width:30px;height:30px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-weight:800}
+.pcard{display:flex;gap:12px;align-items:center;text-align:left;background:#f6fbf8;border:3px solid #8bc34a;border-radius:14px;padding:10px 14px;margin:8px 0}
+.pcard .pi{font-size:44px}.pcard b{font-size:1.05rem}
+.bigcard{width:200px;height:270px;margin:6px auto 4px;perspective:900px}
+.bigcard .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip 1s .15s cubic-bezier(.3,.8,.3,1.1) both}
+.bigcard .bk,.bigcard .fr{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.bigcard .bk{background:repeating-linear-gradient(45deg,#b08a5a 0 12px,#1f8a57 12px 24px);color:#fff;font-size:64px;border:6px solid #fff}
+.bigcard .fr{background:linear-gradient(160deg,#fff,#fff6e0);border:6px solid #f0a500;transform:rotateY(180deg);padding:12px}
+.bigcard .fr .ci{font-size:74px;line-height:1.1}.bigcard .fr .cn{font-weight:800;font-size:1.1rem;margin-top:8px}
+.bigcard .fr .ct{font-size:.72rem;color:#b07800;font-weight:800;letter-spacing:.1em}
+.charbig{font-size:110px;line-height:1;display:inline-block;animation:charin 1s cubic-bezier(.2,.9,.3,1.3) both}
+.charfly{font-size:110px;display:inline-block;animation:charout 1.1s ease-in both}
+.say{display:inline-block;background:#fff;color:#22313a;border-radius:16px;padding:6px 16px;font-weight:800;margin:6px 0}
+/* 演出 */
+.fxl{position:fixed;inset:0;pointer-events:none;z-index:44;overflow:hidden}
+.tint{position:fixed;inset:0;pointer-events:none;z-index:43;opacity:0}
+.tint.on{animation:tint var(--d,1.6s) ease both}
+.pt{position:absolute;line-height:1}
+.pt.fall{animation:fallp var(--d) linear var(--dl) both}
+.pt.rain{width:2px;height:22px;background:linear-gradient(transparent,rgba(220,235,255,.95));animation:rainf var(--d) linear var(--dl) both}
+.pt.rise{animation:risep var(--d) ease-out var(--dl) both}
+.pt.crawl{animation:crawl var(--d) linear var(--dl) both}
+.pt.burst,.pt.fw{animation:burst var(--d) cubic-bezier(.2,.8,.3,1) var(--dl) both}
+.pt.burst{left:50%;top:50%}
+.pt.drift{animation:drift var(--d) ease-in-out var(--dl) both}
+.banner{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:47}
+.banner div{background:#fff;padding:12px 44px;border-radius:22px;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.12),0 18px 40px rgba(0,0,0,.2);animation:banner var(--bd,1.5s) cubic-bezier(.2,.8,.3,1) both;border:5px solid var(--c,#23905c)}
+.banner b{display:block;font-size:1.9rem;color:var(--c,#23905c);line-height:1.3}
+.banner small{font-size:1rem;color:var(--sub)}
+.floatm{position:fixed;z-index:48;font-weight:800;font-size:1.6rem;pointer-events:none;animation:floatm 1.6s ease-out both;text-shadow:0 2px 0 #fff,0 0 8px #fff}
+.shake{animation:hit .55s}
+.warp{position:fixed;inset:0;z-index:49;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,230,150,.6) 40%,transparent 70%);animation:warp 1.6s ease both}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:60;pointer-events:none;animation:fallc linear forwards;border-radius:2px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:#eef5f1}
+.rf{border:4px solid;border-radius:16px;padding:10px 14px;margin:12px 0;background:#fff}
+.rfh{display:flex;align-items:center;gap:8px;font-size:1.05rem;margin-bottom:6px}.rfok{margin-left:auto;color:#1a8a4d;font-weight:800}
+.rf input{font:inherit;padding:7px;border:2px solid #cbd6dc;border-radius:10px;width:220px}
+.rfq{margin-top:8px;font-size:.95rem}.rfq textarea{display:block;width:100%;font:inherit;padding:8px;border:2px solid #cbd6dc;border-radius:10px;margin-top:4px;resize:vertical}
+.cnt{text-align:right;font-size:.82rem;font-weight:700}
+.qcard{border:4px solid #f0c64a;background:linear-gradient(180deg,#fffbea,#fff)}
+.qcard li{margin-bottom:6px;font-size:1.03rem}
+.score{font-size:2.2rem;font-weight:800;color:#1f7a4d}
+.trophy{font-size:80px;display:inline-block;animation:spinY 2.4s ease-in-out infinite}
+footer{text-align:center;color:#eaf6ff;font-size:.78rem;padding:6px}
+@keyframes pop{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes zoomin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+@keyframes hop{0%{transform:translateY(0)}45%{transform:translateY(-28px) scale(1.05)}100%{transform:translateY(0)}}
+@keyframes sway{from{transform:translateX(-50%) rotateX(calc(-1 * var(--rx))) rotate(-4deg)}to{transform:translateX(-50%) rotateX(calc(-1 * var(--rx))) rotate(4deg)}}
+@keyframes popup{0%{transform:translateX(-50%) rotateX(calc(-1 * var(--rx))) scale(0)}70%{transform:translateX(-50%) rotateX(calc(-1 * var(--rx))) scale(1.4)}100%{transform:translateX(-50%) rotateX(calc(-1 * var(--rx))) scale(1)}}
+@keyframes candp{from{box-shadow:0 0 0 3px #fff}to{box-shadow:0 0 0 9px #2a6fd6,0 0 22px 6px #9cd8f5}}
+@keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.04)}}
+@keyframes glow{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px #ffd34d,0 0 14px #ffd34d}}
+@keyframes starpop{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes flip{from{transform:rotateY(0) scale(.6)}to{transform:rotateY(180deg) scale(1)}}
+@keyframes tint{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@keyframes fallp{from{transform:translateY(-12vh) rotate(0)}to{transform:translateY(112vh) rotate(var(--r,360deg))}}
+@keyframes rainf{from{transform:translate(0,-12vh) rotate(12deg)}to{transform:translate(-18vw,112vh) rotate(12deg)}}
+@keyframes risep{from{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}to{transform:translateY(-70vh) scale(1.2);opacity:0}}
+@keyframes crawl{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2);opacity:0}}
+@keyframes drift{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
+@keyframes banner{0%{transform:translateX(-110vw) skewX(-12deg)}22%{transform:translateX(0) skewX(0)}75%{transform:translateX(0);opacity:1}100%{transform:translateX(110vw) skewX(12deg);opacity:0}}
+@keyframes hit{0%,100%{transform:none}20%{transform:translate(-10px,4px)}40%{transform:translate(9px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(4px,0)}}
+@keyframes fallc{to{transform:translateY(112vh) rotate(760deg)}}
+@keyframes spinY{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg) scale(1.1)}}
+@keyframes floatm{0%{transform:translateY(10px);opacity:0}15%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+@keyframes charin{0%{transform:scale(0) rotate(-200deg);opacity:0}70%{transform:scale(1.25) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes charout{0%{transform:none}30%{transform:translateY(10px) scale(.9)}100%{transform:translate(60vw,-60vh) rotate(720deg) scale(.2);opacity:0}}
+@keyframes warp{0%{opacity:0;transform:scale(.2)}40%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+.keybox{background:#fff3c4;border:3px solid #f0c64a;border-radius:12px;padding:6px 12px;margin:6px 0 10px;font-size:1.15rem;font-weight:700}.keybox b{color:#c0392b;font-size:1.25em;border-bottom:3px solid #c0392b}.keybox.sm{font-size:.95rem;padding:3px 8px;margin:4px 0}.kcell b{color:#c0392b}
+.riskbox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0;text-align:center}.riskbox>div{background:#fff7e6;border:3px solid #f0c64a;border-radius:14px;padding:8px;font-size:.92rem}
+@media(max-width:600px){.riskbox{grid-template-columns:1fr}}
+button.risky{background:linear-gradient(#ff6a3d,#d9381e);box-shadow:0 5px 0 #9a2412}
+.vt td{padding:4px 8px;font-size:.95rem}.vb{background:#fff;color:var(--ink);border:3px solid #cbd6dc;box-shadow:none;padding:4px 18px;border-radius:10px}.vb.on{background:#2a6fd6;color:#fff;border-color:#2a6fd6}
+.news .nh{display:inline-block;background:#22313a;color:#fff;border-radius:999px;padding:2px 16px;font-weight:800;letter-spacing:.1em}
+.news table{margin-top:8px}.news td,.news th{text-align:left;font-size:.92rem}
+.center>.up{text-align:center;background:rgba(255,255,255,.85);border-radius:24px;padding:10px 26px;border:5px solid #d49a00;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.center .ci{font-size:70px;line-height:1.1}.center .cn{font-size:30px;font-weight:800;color:#5a3d00}.center .cy{font-size:18px;font-weight:700;color:#5a6b74}
+.sq.R{background:linear-gradient(135deg,#ff6a3d,#c2185b)}.sq.S{width:96px;height:80px}
+sup{font-size:.6em;color:#c0392b;font-weight:800}
+
+.cardc .rtag{font-size:.7rem!important}.rtag{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:middle}.rtag.rR{background:#8a96a3}.rtag.rSR{background:#d49a00}.rtag.rLR{background:linear-gradient(90deg,#ff4d4d,#ffb84d,#ffe24d,#4dd17a,#4da6ff,#a64dff)}
+.cardc.cSR{border-color:#f0c64a;background:#fff8e1}.cardc.cLR{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#ff4d4d,#ffe24d,#4dd17a,#4da6ff,#a64dff) border-box;animation:glow 1.6s infinite}
+.bigcard.rR .fr{border-color:#9aa5b1}.bigcard.rSR .fr{border-color:#f0c64a;background:linear-gradient(160deg,#fffdf0,#ffe9a8)}
+.bigcard.rLR .fr{border:6px solid transparent;background:linear-gradient(160deg,#fff,#fff0fb) padding-box,conic-gradient(#ff4d4d,#ffb84d,#ffe24d,#4dd17a,#4da6ff,#a64dff,#ff4d4d) border-box}
+.gacha-box{max-width:420px}
+.gm{position:relative;width:240px;height:300px;margin:6px auto}
+.gm-dome{position:absolute;left:20px;top:0;width:200px;height:170px;border-radius:100px 100px 20px 20px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.95),rgba(200,230,255,.55) 40%,rgba(150,200,240,.5));border:5px solid #e04a4a;overflow:hidden}
+.gm-dome i{position:absolute;left:var(--x);top:var(--y);width:46px;height:46px;border-radius:50%;background:linear-gradient(var(--c) 50%,#fff 50%);border:2px solid rgba(0,0,0,.15);transform:translate(-50%,-50%)}
+.gm-body{position:absolute;left:10px;top:160px;width:220px;height:130px;background:linear-gradient(#ff6a6a,#d63a3a);border-radius:14px;box-shadow:0 8px 0 #9a2412}
+.gm-handle{position:absolute;left:24px;top:30px;width:64px;height:64px;border-radius:50%;background:#fff;border:6px solid #9a2412;font-size:38px;color:#d63a3a;display:flex;align-items:center;justify-content:center;font-weight:800;transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+.gm-handle.turn{transform:rotate(540deg)}
+.gm-out{position:absolute;right:22px;top:40px;width:80px;height:70px;background:#5a1a1a;border-radius:10px 10px 30px 30px}
+.cap{position:absolute;left:145px;top:150px;width:64px;height:64px;opacity:0;z-index:2}
+.cap .ct2,.cap .cb2{position:absolute;left:0;width:64px;height:32px;border:3px solid rgba(0,0,0,.2)}
+.cap .ct2{top:0;border-radius:32px 32px 0 0;background:#eee;transform-origin:10% 100%;transition:transform .5s}
+.cap .cb2{top:32px;border-radius:0 0 32px 32px;background:#fff}
+.cap.c-silver .ct2{background:linear-gradient(135deg,#ffffff,#b8c2cc 50%,#8a96a3)}
+.cap.c-gold .ct2{background:linear-gradient(135deg,#fff6c2,#ffd34d 45%,#c98a00)}
+.cap.c-rainbow .ct2{background:conic-gradient(#ff4d4d,#ffb84d,#ffe24d,#4dd17a,#4da6ff,#a64dff,#ff4d4d)}
+.cap.c-rainbow{filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 22px #ff8ad8)}
+.cap.c-gold{filter:drop-shadow(0 0 10px #ffd34d)}
+.cap.drop{animation:capdrop 1s cubic-bezier(.3,1.4,.5,1) forwards}
+.cap.shake{animation:capshake .25s ease-in-out infinite;opacity:1;top:225px;left:120px}
+.cap.open{animation:none;opacity:1;top:225px;left:120px}.cap.open .ct2{transform:rotate(-120deg)}
+@keyframes capdrop{0%{opacity:1;top:150px;left:145px;transform:scale(.6)}60%{top:235px;left:120px;transform:scale(1.1)}100%{opacity:1;top:225px;left:120px;transform:scale(1)}}
+@keyframes capshake{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+.warp.rb{background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,140,220,.6) 30%,rgba(120,180,255,.5) 50%,transparent 72%)}
+
+header{background:linear-gradient(90deg,#1f4e8c,#2a9fc9,#f2a516)}
+.sq .sl{font-size:12px}
+.sq.A{background:#2a6fd6;width:84px;height:84px;border-radius:50%;border:5px solid #fff}.sq.A .si{font-size:28px}
+.sq.W{background:#e09400}.sq.N{background:#2f80ed}.sq.T{background:#2fae6a}.sq.D{background:#e8251a;border:4px solid #ffd34d}.sq.G{background:linear-gradient(135deg,#ff5fa2,#ffb03b);border:4px solid #fff}.sq.V{background:#8a63d2}.sq.Q{background:#d6458b}
+.sq.M{background:linear-gradient(#ffd34d,#f0a500);color:#5a3d00}
+.pbar{height:12px;background:#e3e9ec;border-radius:999px;overflow:hidden;margin:4px 0}.pbar i{display:block;height:100%;transition:width .5s}
+.sup{font-weight:800;font-size:1.05rem}
+.pi2{display:inline-block;margin:0 3px;font-size:1.25rem;white-space:nowrap}.pi2 small{font-size:.8rem;font-weight:800;color:var(--ink)}
+.pr{grid-template-columns:24px 1fr auto}
+.pp{font-size:1.05rem}
+.plgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;text-align:left}
+.plc{border:4px solid var(--pc);border-radius:14px;padding:8px 10px;background:#fff;display:flex;flex-direction:column;gap:4px}
+.plc .plh{display:flex;align-items:center;gap:6px;font-size:1.15rem}.plc .pli{font-size:32px;line-height:1}.plc .plcnt{margin-left:auto;font-weight:800;font-size:1.4rem;color:var(--ink)}
+.pls{font-size:.92rem;font-weight:700}.plsay{font-size:.85rem;color:var(--sub);flex:1;line-height:1.4}
+.plb{display:flex;gap:6px}.plb button{flex:1;padding:8px 6px;font-size:1.05rem}
+.buyhead{border:6px solid}
+.buybar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:1.1rem;font-weight:700;margin-top:6px}
+.mbox.wide{max-width:960px}
+.bmoney{font-size:1.15rem;font-weight:800;margin:4px 0}
+.evcat{display:inline-block;color:#fff;border-radius:999px;padding:2px 18px;font-weight:800;font-size:1.05rem}
+.evimg{width:100%;max-width:360px;margin:8px auto;border-radius:14px;overflow:hidden;aspect-ratio:16/10;background:#dde4ea}.evimg img{width:100%;height:100%;object-fit:cover;display:block}
+.evimg.sm{max-width:260px}
+.evx{font-size:1.1rem;margin:4px 0}
+.rk{display:inline-block;font-size:1.7rem;font-weight:800;padding:2px 26px;border-radius:999px;margin:4px 0;animation:starpop .5s both}
+.rk.up{background:linear-gradient(90deg,#d6f7e3,#8fe3b0);color:#0f6b3a;box-shadow:0 0 18px #9be7b8}
+.rk.down{background:#ffe3dc;color:#b0281a;border:2px solid #f08a7a}
+.rk.normal{background:#eef2f5;color:#5a6b74}
+.evt td{font-size:1.05rem}.evt td:last-child{text-align:right;white-space:nowrap;font-weight:800;width:1%}
+.evtot{margin-top:10px;font-size:1.4rem;font-weight:800}
+tr.bo td{background:#fff0ec}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.92rem;margin-top:4px}
+.fin td,.fin th{font-size:1.05rem}
+tr.hid td{opacity:0}tr.shw td{animation:pop .5s both}
+.ttl{display:inline-block;background:#fff3c4;border:2px solid #f0c64a;border-radius:999px;padding:0 10px;margin:2px;font-weight:800;font-size:.92rem}
+.bigscore{font-size:1.3rem;font-weight:800;color:#1f4e8c}
+
+.hrow2{justify-content:flex-start;gap:14px;margin-top:3px}.upc{color:#0f8a4a}.dnc{color:#c0392b}
+.pi2{position:relative}.pi2.brk{opacity:.45;filter:grayscale(1)}.pi2 em{position:absolute;left:50%;top:-6px;transform:translateX(-50%) rotate(-8deg);font-style:normal;font-size:.62rem;background:#e8251a;color:#fff;border-radius:6px;padding:0 4px;opacity:1;filter:none}
+.items{margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}.items>b{width:100%;font-size:.9rem}
+.item{display:flex;flex-direction:column;align-items:center;padding:4px 8px;font-size:1.5rem;line-height:1.1;border-radius:12px;border:3px solid #ccd5dc;background:#fff;color:var(--ink);min-width:70px}
+.item small{font-size:.66rem;font-weight:800}.item.R{border-color:#2e86de}.item.SR{border-color:#f1b400;background:#fffbea}
+.item:not([disabled]){animation:glow 1.4s infinite}
+.cpn{background:#fff3c4;border:2px dashed #f0b400;border-radius:12px;padding:4px 10px;font-weight:800;display:inline-block}
+.rltitle{position:absolute;left:50%;top:-104px;transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:800;font-size:1.6rem;padding:6px 26px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.3);text-align:center;line-height:1.2}
+.rltitle small{display:block;font-size:.95rem;opacity:.95}
+.gwrap{position:relative;width:260px;height:260px;display:flex;align-items:center;justify-content:center;animation:zoomin .4s both}
+.gmac{font-size:150px;animation:hit .25s 4}
+.caps{position:absolute;left:50%;bottom:10px;width:70px;height:70px;margin-left:-35px;border-radius:50%;background:linear-gradient(180deg,var(--cc) 50%,#fff 50%);border:5px solid #22313a;animation:capdrop .7s .5s both}
+.caps.open{animation:capopen .5s both}
+@keyframes capdrop{from{transform:translateY(-120px) rotate(-300deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes capopen{0%{transform:scale(1)}50%{transform:scale(1.8)}100%{transform:scale(3);opacity:0}}
+.rare{display:inline-block;color:#fff;font-weight:800;border-radius:999px;padding:2px 22px;font-size:1.2rem}
+.bigitem{font-size:110px;line-height:1.1;animation:charin .6s both}
+.rarity{display:flex;gap:6px;justify-content:center;margin-top:8px}.rarity span{color:#fff;font-weight:800;border-radius:999px;padding:2px 12px;font-size:.95rem}
+
+.still .card,.still .plc,.mbox.still,.still .mbox{animation:none!important}
+</style>
+</head>
+<body>
+<header><h1>⚡ エネルギー戦略すごろく（試作）</h1><button class="hbtn" id="snd" type="button">🔇 効果音オフ</button></header>
+<main id="app"></main>
+<div id="tint" class="tint"></div>
+<div id="fxl" class="fxl"></div>
+<div id="rlov" class="rlov hidden"></div>
+<div id="modal" class="ov hidden"><div id="mwrap"></div></div>
+<footer>エネルギー戦略すごろく（試作） ／ © Irie Kanji</footer>
+<script>
+/* ===== 共通 ===== */
+const $=id=>document.getElementById(id),app=$('app');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rand(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fmt(v){return(v<0?'−':'')+Math.abs(Math.round(v)).toLocaleString()+'億円';}
+
+/* ===== 効果音・演出 ===== */
+let SND=true;try{SND=localStorage.getItem('es_snd')!=='0';}catch(e){}
+function sndLabel(){$('snd').textContent=SND?'🔊 効果音オン':'🔇 効果音オフ';}
+$('snd').onclick=()=>{SND=!SND;try{localStorage.setItem('es_snd',SND?'1':'0');}catch(e){}sndLabel();sfx('good');};sndLabel();
+function sfx(k){if(!SND)return;try{const ac=sfx.ac||(sfx.ac=new(window.AudioContext||window.webkitAudioContext)());if(ac.state==='suspended')ac.resume();const t=ac.currentTime;
+ const tone=(f,d,len,type,vol,f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t+d);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d+len);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(vol||.13,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+len);o.start(t+d);o.stop(t+d+len+.03);};
+ const noise=(d,len,vol,hp)=>{const b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=hp||800;s.buffer=b;s.connect(f);f.connect(g);g.connect(ac.destination);g.gain.value=vol||.15;s.start(t+d);};
+ const arp=(fs,step,len,type,vol)=>fs.forEach((f,i)=>tone(f,i*step,len,type,vol));
+ ({click:()=>tone(900,0,.05,'square',.05),tick:()=>tone(1500,0,.025,'square',.06),hop:()=>tone(500,0,.09,'triangle',.12,900),
+  good:()=>arp([523,659,784,1047],.08,.22),bad:()=>{tone(330,0,.3,'sawtooth',.09,200);tone(247,.2,.45,'sawtooth',.09,140);},
+  ok:()=>{arp([784,1047],.1,.25,'square',.08);tone(1568,.2,.35,'triangle',.1);},ng:()=>{tone(200,0,.18,'square',.1);tone(150,.2,.35,'square',.1);},
+  card:()=>arp([880,1175,1568],.06,.15,'square',.07),coin:()=>{tone(988,0,.08,'square',.08);tone(1319,.08,.3,'square',.08);},
+  fan:()=>{arp([523,659,784,1047,784,1047,1319],.11,.25,'square',.07);arp([262,330,392,523],.22,.4,'triangle',.08);},
+  era:()=>{arp([392,523,659,784,1047,1319,1568],.13,.5,'triangle',.12);arp([196,262,330,392],.26,.8,'sine',.1);},
+  boss:()=>{[110,104,98,92].forEach((f,i)=>tone(f,i*.18,.4,'sawtooth',.12));noise(0,.6,.06,200);},thunder:()=>{noise(0,1.2,.35,60);tone(70,0,.8,'sawtooth',.12,40);},
+  spin:()=>noise(0,.25,.08,2000),news:()=>arp([659,523,659,784],.12,.25,'square',.08),vote:()=>arp([784,988],.1,.18,'triangle',.1),
+  gturn:()=>{for(let i=0;i<6;i++)tone(300+i*40,i*.12,.06,'square',.08);},gdrop:()=>{tone(700,0,.25,'triangle',.12,250);tone(260,.25,.12,'sine',.15);tone(240,.42,.1,'sine',.1);},
+  gopen:()=>{noise(0,.15,.12,3000);arp([1047,1319,1568],.05,.2,'triangle',.1);},
+  gsr:()=>{arp([784,988,1175,1568,1976],.07,.3,'square',.08);noise(.3,.4,.05,5000);},
+  glr:()=>{arp([523,659,784,1047,1319,1568,2093],.09,.6,'square',.08);arp([262,330,392,523,659],.18,1,'triangle',.1);noise(.5,1,.08,6000);}}[k]||(()=>{}))();}catch(e){}}
+document.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))sfx('click');},true);
+function tint(color,d=1600){const e=$('tint');e.style.background=color;e.style.setProperty('--d',d+'ms');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
+function particles(o){if(RM)return;const L=$('fxl');const n=o.n||20;for(let i=0;i<n;i++){const s=document.createElement('span');s.className='pt '+o.kind;
+ const d=(o.d||2)*(0.7+Math.random()*.6),dl=Math.random()*(o.spread||1);s.style.setProperty('--d',d+'s');s.style.setProperty('--dl',dl+'s');
+ if(o.kind!=='rain')s.textContent=pick(o.e);s.style.fontSize=(o.fs||28)*(0.7+Math.random()*.6)+'px';
+ if(o.kind==='fall'||o.kind==='rain'){s.style.left=Math.random()*115+'vw';s.style.top='0';s.style.setProperty('--r',(Math.random()*720-360)+'deg');}
+ else if(o.kind==='rise'){s.style.left=Math.random()*100+'vw';s.style.bottom='-5vh';}
+ else if(o.kind==='crawl'){s.style.left='0';s.style.top=(20+Math.random()*65)+'vh';}
+ else if(o.kind==='burst'||o.kind==='fw'){const a=Math.random()*Math.PI*2,r=120+Math.random()*260;s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',Math.sin(a)*r+'px');if(o.kind==='fw'){s.style.left=(o.cx||50)+'vw';s.style.top=(o.cy||40)+'vh';}}
+ else if(o.kind==='drift'){s.style.left=(10+Math.random()*80)+'vw';s.style.top=(15+Math.random()*65)+'vh';s.style.setProperty('--dx',(Math.random()*160-80)+'px');s.style.setProperty('--dy',(Math.random()*-120)+'px');}
+ L.appendChild(s);setTimeout(()=>s.remove(),(d+dl)*1000+200);}}
+function fireworks(times=4){for(let k=0;k<times;k++)setTimeout(()=>particles({kind:'fw',e:['✨','🎆','⭐','🎇','💥'],n:18,d:1.3,fs:30,spread:.15,cx:15+Math.random()*70,cy:15+Math.random()*40}),k*350);}
+function shake(){const s=$('stage');if(!s)return;s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');}
+function banner(big,small,color,ms=1500){const b=document.createElement('div');b.className='banner';b.innerHTML=`<div style="--c:${color||'#23905c'};--bd:${ms}ms"><b>${big}</b>${small?`<small>${small}</small>`:''}</div>`;document.body.appendChild(b);setTimeout(()=>b.remove(),ms+50);return sleep(RM?200:ms*.85);}
+function confetti(n=60){if(RM)return;const cs=['#ffd34d','#ff7a59','#4cc38a','#4aa3df','#b06ad9','#ff9fc4'];for(let i=0;i<n;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%cs.length];d.style.animationDuration=(2+Math.random()*2)+'s';d.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),5000);}}
+function floatMoney(v){const el=$('pmoney');if(!el)return;const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='floatm';f.style.left=(r.left+20)+'px';f.style.top=(r.top-10)+'px';f.style.color=v>=0?'#1a8a4d':'#c0392b';f.textContent=(v>=0?'+':'')+fmt(v);document.body.appendChild(f);setTimeout(()=>f.remove(),1700);}
+async function eventFx(k){shake();
+ if(k==='storm'){sfx('thunder');tint('rgba(255,255,255,.95)',300);setTimeout(()=>tint('rgba(20,30,50,.45)',2000),450);particles({kind:'rain',n:60,d:.8,spread:1.6});particles({kind:'fall',e:['🍃','🌀'],n:10,d:1.6,fs:30});}
+ else if(k==='rain'){tint('rgba(30,50,80,.38)',2200);particles({kind:'rain',n:55,d:.9,spread:1.8});}
+ else if(k==='heat'){tint('rgba(255,120,20,.35)',2000);particles({kind:'rise',e:['🔥','♨️','☀️'],n:14,d:2.2,fs:34});}
+ else if(k==='cold'){tint('rgba(150,190,255,.38)',2200);particles({kind:'fall',e:['❄️','❅','❆'],n:30,d:2.6,spread:1.4,fs:26});}
+ else if(k==='bug'){tint('rgba(80,140,40,.25)',1800);particles({kind:'crawl',e:['🐛','🦗','🐀'],n:14,d:2.4,fs:30,spread:1});}
+ else if(k==='germ'){tint('rgba(120,40,160,.3)',2200);particles({kind:'drift',e:['🦠'],n:16,d:2.2,fs:34});}
+ else{tint('rgba(240,140,40,.3)',1400);particles({kind:'burst',e:['⚠️','💥'],n:10,d:1.1,fs:30});}
+ sfx('bad');await sleep(RM?100:800);}
+
+/* ===== ルーレット ===== */
+const SEGC=['#e74c3c','#f39c12','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#e84393','#e67e22','#16a085'];
+function wheelSvg(){let g='';for(let i=0;i<10;i++){const a0=(i*36-18-90)*Math.PI/180,a1=((i+1)*36-18-90)*Math.PI/180,x0=150+140*Math.cos(a0),y0=150+140*Math.sin(a0),x1=150+140*Math.cos(a1),y1=150+140*Math.sin(a1),am=(i*36-90)*Math.PI/180;
+ g+=`<path d="M150 150 L${x0} ${y0} A140 140 0 0 1 ${x1} ${y1} Z" fill="${SEGC[i]}" stroke="#fff" stroke-width="3"/><text x="${150+102*Math.cos(am)}" y="${150+102*Math.sin(am)+11}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="1">${i+1}</text>`;}
+ return`<svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="148" fill="#fff"/><g id="wg">${g}<circle cx="150" cy="150" r="26" fill="#fff" stroke="#22313a" stroke-width="5"/><text x="150" y="158" text-anchor="middle" font-size="22">⚡</text></g></svg>`;}
+async function spinWheel(){const n=1+rand(10),ov=$('rlov');ov.innerHTML=`<div class="rlwrap"><div class="ptr">▼</div>${wheelSvg()}</div>`;ov.classList.remove('hidden');
+ const g=$('wg');g.style.transformOrigin='150px 150px';g.style.transform='rotate(0deg)';void g.getBoundingClientRect();
+ const target=1800+360-(n-1)*36+(Math.random()*20-10);g.style.transition=RM?'none':'transform 2.3s cubic-bezier(.15,.75,.2,1)';g.style.transform=`rotate(${target}deg)`;
+ if(SND&&!RM)for(let k=0;k<16;k++)setTimeout(()=>sfx('tick'),k*k*9);
+ await sleep(RM?100:2450);const r=document.createElement('div');r.className='rlres';r.innerHTML=`<span>${n}</span>`;document.body.appendChild(r);sfx('hop');
+ await sleep(RM?100:650);r.remove();ov.classList.add('hidden');return n;}
+
+/* ===== モーダル・問題 ===== */
+function modal({icon,title,body,cls,buttons,choices,raw}){return new Promise(res=>{const ov=$('modal');
+ $('mwrap').innerHTML=raw?`<div class="mbox ${cls||''}">${raw}<div class="mbtns">${buttons.map((b,i)=>`<button data-b="${i}" class="${b.cls||''}" ${b.dis?'disabled':''}>${b.label}</button>`).join('')}</div></div>`
+  :`<div class="mbox ${cls||''}">${icon?`<div class="micon">${icon}</div>`:''}<h2>${title}</h2><div class="mbody">${body||''}</div><div class="mbtns ${choices?'choices':''}">${buttons.map((b,i)=>`<button data-b="${i}" class="${b.cls||''}" ${b.dis?'disabled':''}>${b.label}</button>`).join('')}</div></div>`;
+ ov.classList.remove('hidden');
+ $('mwrap').querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{ov.classList.add('hidden');res(buttons[+el.dataset.b].v);});});}
+const OK={label:'OK ▶',v:1};
+async function askQ(q,head){const idx=shuffle(q.a.map((a,i)=>i));
+ const v=await modal({icon:'❓',cls:'quiz',choices:true,title:q.q,body:`${head||''}<span class="small">班のみんなで相談してOK！</span>`,buttons:idx.map(i=>({label:q.a[i],v:i}))});
+ const ok=v===q.k;sfx(ok?'ok':'ng');if(ok)particles({kind:'burst',e:['⭕','✨'],n:10,d:1,fs:28});else shake();
+ await modal({icon:ok?'⭕':'❌',cls:ok?'good':'quiz',title:ok?'正解！':'ざんねん…',body:`答え：<b>${q.a[q.k]}</b><p class="memo">${q.m}</p>`,buttons:[{label:'次へ ▶',v:1}]});return ok;}
+async function test3(qs,title){let n=0;const res=[];
+ for(let i=0;i<qs.length;i++){const head=`<div class="qprog">${qs.map((_,j)=>`<span style="background:${j<i?(res[j]?'#c8f0d6':'#f8d3cf'):j===i?'#ffe48a':'#eee'}">${j<i?(res[j]?'⭕':'❌'):j+1}</span>`).join('')}</div><b>${title} ${i+1}問目</b><br>`;
+  const ok=await askQ(qs[i],head);res.push(ok);if(ok)n++;}
+ return n;}
+
+
+
+/* ===== 発電所データ（お金は億円） ===== */
+const PL=[
+ {id:'lng',n:'LNG火力',i:'🔥',col:'#f2a516',price:120,out:10,fuel:12,co2:4,tag:'fire',say:'天然ガスを燃やす。日本でいちばん多い。燃料は輸入。'},
+ {id:'coal',n:'石炭火力',i:'🪨',col:'#55595e',price:100,out:10,fuel:8,co2:8,tag:'fire',say:'燃料は安い。でもCO2がとても多い。'},
+ {id:'oil',n:'石油火力',i:'🛢️',col:'#8b5a2b',price:90,out:6,fuel:14,co2:5,tag:'fire',say:'燃料が高い。ほとんど中東から来る。'},
+ {id:'nuc',n:'原子力',i:'⚛️',col:'#8a63d2',price:220,out:12,fuel:4,co2:0,max:2,tag:'nuc',say:'少しの燃料でたくさん発電。地震のときは止まる。2つまで。'},
+ {id:'pv',n:'太陽光',i:'☀️',col:'#e0a800',price:40,out:3,fuel:0,co2:0,tag:'sun',say:'安く建てられる。夜と雨は発電できない。'},
+ {id:'wind',n:'風力',i:'🌬️',col:'#5fb894',price:60,out:3,fuel:0,co2:0,max:8,tag:'wind',say:'風で回す。台風のときは止める。8つまで。'},
+ {id:'hydro',n:'水力',i:'💧',col:'#2f80ed',price:100,out:3,fuel:0,co2:0,max:3,tag:'water',say:'ダムの水で発電。水不足に弱い。3つまで。'},
+ {id:'geo',n:'地熱',i:'♨️',col:'#e07a5f',price:140,out:4,fuel:0,co2:0,max:2,tag:'geo',say:'火山の熱で発電。昼も夜も安定。2つまで。'},
+ {id:'bio',n:'バイオマス',i:'🌳',col:'#6a994e',price:50,out:2,fuel:4,co2:0,tag:'bio',say:'木くずを燃やす。CO2はゼロと考える。'},
+ {id:'bat',n:'蓄電池',i:'🔋',col:'#8a96a3',price:60,out:0,fuel:0,co2:0,tag:'bat',say:'発電はしない。天気で足りないとき、4まで助ける。'}];
+const PM=Object.fromEntries(PL.map(x=>[x.id,x]));
+const START=600,PRICE=3,YEAR0=2025;
+const COLORS=['#e74c3c','#2e86de','#27ae60','#f39c12','#8e44ad','#16a085','#d35400'];
+const REN=['pv','wind','hydro','geo'],FIREID=['lng','coal','oil'],ZERO=['pv','wind','hydro','geo','bio'];
+const yr=y=>YEAR0+y;
+const own=(p,id)=>p.pl[id]||0;
+const FIRE=p=>own(p,'lng')+own(p,'coal')+own(p,'oil');
+const isBroken=(p,id)=>(p.broken||[]).some(b=>b.id===id);
+const act=(p,id)=>isBroken(p,id)?0:own(p,id);
+const boostOf=id=>!G?1:G.up===id?1.5:G.down===id?.5:1;
+const co2Of=p=>PL.reduce((a,x)=>a+act(p,x.id)*x.co2,0);
+const fuelOf=(p,m=1)=>Math.round(PL.reduce((a,x)=>a+act(p,x.id)*x.fuel*(x.tag==='fire'?m:1),0));
+const valOf=p=>Math.round(PL.reduce((a,x)=>a+own(p,x.id)*x.price,0)/2);
+const sg=v=>(v>0?'+':v<0?'−':'±')+Math.abs(Math.round(v)).toLocaleString()+'億円';
+const plIcons=p=>PL.filter(x=>own(p,x.id)).map(x=>`<span class="pi2 ${isBroken(p,x.id)?'brk':''}" title="${x.n}">${x.i}<small>×${own(p,x.id)}</small>${isBroken(p,x.id)?'<em>停止中</em>':''}</span>`).join('')||'なし';
+function supplyOf(p,f={}){let s=0,lost=0;
+ PL.forEach(x=>{const c=act(p,x.id);if(!c||!x.out)return;
+  const k=x.tag==='sun'?(f.sun??1):x.tag==='wind'?(f.wind??1):x.tag==='water'?(f.water??1):(x.tag==='nuc'&&f.nucStop)?0:1;
+  const o=x.out*c*boostOf(x.id);s+=o*k;if(k<1)lost+=o*(1-k);});
+ const backup=Math.min(own(p,'bat')*4,Math.round(lost));return{s:Math.round(s),lost:Math.round(lost),backup,tot:Math.round(s)+backup};}
+
+/* ===== 盤面（30マスの周回コース） ===== */
+const TYPE={S:['🏁','スタート'],A:['🏗️','建て増し'],G:['🎰','ガチャ'],D:['🌪️','災害'],W:['⛅','天気'],N:['🌍','世界'],T:['💡','技術'],V:['🗣️','市民の声'],Q:['❓','クイズ'],R:['🎲','大勝負'],M:['💴','電力市場']};
+const LOOP='S A W Q D A G N M T A Q W V D A N G R T A V Q N D A M G R N'.split(' ');
+const NODES=LOOP.map((t,i)=>{let x,y;if(i<=8){x=170+i*185;y=170;}else if(i<=14){x=1650;y=170+(i-8)*126;}else if(i<=23){x=1650-(i-15)*185;y=1052;}else{x=170;y=1052-(i-23)*126;}return{i,t,x,y};});
+const NN=NODES.length;
+const DECO=['🏭','☀️','🌬️','💧','♨️','⚛️','🌳','🏙️','🔋','🚢','🌋','🏠'];
+
+/* ===== できごとマス（発電所しだいで、よくも悪くもなる） ===== */
+const CAT={W:{n:'天気',i:'⛅',c:'#e09400'},N:{n:'世界のニュース',i:'🌍',c:'#2f80ed'},T:{n:'技術とくらし',i:'💡',c:'#2fae6a'},V:{n:'市民の声',i:'🗣️',c:'#8a63d2'}};
+const rw=(p,id,per,why)=>{const c=own(p,id);return c?[{t:`${PM[id].i} ${PM[id].n}×${c}${why?` <span class="small">（${why}）</span>`:''}`,v:c*per}]:[];};
+const rws=(p,ids,per,why)=>ids.flatMap(id=>rw(p,id,per,why));
+const flat=(t,v)=>[{t,v}];
+const surplus=p=>supplyOf(p).tot-need();
+function peak(p){const s=surplus(p);return s>=3?flat(`⚡ 電気の余裕 ${s}（余った電気が高く売れた）`,Math.min(40,s*4)):flat(`⚡ 電気の余裕 ${s}（足りない電気を高く買った）`,-15);}
+const EVS=[
+ {c:'N',pic:'strait',t:'ホルムズ海峡が封鎖',x:'石油やガスを運ぶ船が止まりました。',f:p=>[...rw(p,'oil',-20,'燃料が高い'),...rw(p,'lng',-10,'燃料が高い'),...rws(p,REN,3,'燃料いらず')]},
+ {c:'N',pic:'peace',t:'停戦！タンカーが動き出す',x:'船がまた通れるようになり、燃料が安くなりました。',f:p=>[...rw(p,'oil',15),...rw(p,'lng',8)]},
+ {c:'N',pic:'lngship',t:'世界でガスの取り合い',x:'ガスの値段が急に上がりました。',f:p=>[...rw(p,'lng',-15,'燃料が高い'),...rws(p,REN,2,'燃料いらず')]},
+ {c:'N',pic:'yenDown',t:'急な円安',x:'外国から買う燃料が、ぜんぶ高くなりました。',f:p=>[...rws(p,FIREID,-8,'燃料は輸入'),...rws(p,REN,2,'国産')]},
+ {c:'N',pic:'yenUp',t:'円高で燃料が安く',x:'外国の燃料を安く買えるようになりました。',f:p=>rws(p,FIREID,8)},
+ {c:'N',pic:'flood',fx:'rain',t:'石炭の産出国で大洪水',x:'炭鉱が水びたしになり、石炭が高くなりました。',f:p=>[...rw(p,'coal',-15,'燃料が高い'),...rw(p,'lng',3,'代わりに活躍')]},
+ {c:'N',pic:'lngNew',t:'新しいガス工場が完成',x:'世界のガスが増えて、値段が下がりました。',f:p=>rw(p,'lng',12)},
+ {c:'N',pic:'co2tax',t:'CO2に値段がつくルール',x:'CO2を出すほど、お金をはらいます。',f:p=>[...rw(p,'coal',-16,'CO2が多い'),...rw(p,'oil',-10),...rw(p,'lng',-8),...rws(p,[...ZERO,'nuc'],3,'CO2ゼロ')]},
+ {c:'N',pic:'metal',t:'電池・パネルの材料が高騰',x:'太陽光パネルや蓄電池の修理代が上がりました。',f:p=>[...rw(p,'pv',-4),...rw(p,'bat',-6)]},
+ {c:'N',pic:'windUp',t:'風車の部品が値上がり',x:'風車の修理代がかさみます。',f:p=>rw(p,'wind',-8)},
+ {c:'W',pic:'heat',fx:'heat',t:'記録的な猛暑',x:'エアコンを使う家が急に増えました。',f:p=>peak(p)},
+ {c:'W',pic:'cold',fx:'cold',t:'きびしい寒波',x:'暖房を使う家が急に増えました。',f:p=>peak(p)},
+ {c:'W',pic:'cloudy',fx:'rain',t:'雨の日が続く',x:'梅雨が長引いて、太陽が出ません。',f:p=>[...rw(p,'pv',-5,'発電できない'),...rw(p,'hydro',5,'ダムに水がたまる')]},
+ {c:'W',pic:'sunny',t:'晴れの日が続く',x:'太陽光がフル回転！',f:p=>rw(p,'pv',6)},
+ {c:'W',pic:'typhoon',fx:'storm',t:'大型台風が直撃',x:'風車を止め、こわれた所を直しました。',f:p=>[...rw(p,'wind',-10,'止めて修理'),...rw(p,'pv',-3,'パネルが破損')]},
+ {c:'W',pic:'windy',t:'ちょうどいい風',x:'風車がよく回る一年になりました。',f:p=>rw(p,'wind',8)},
+ {c:'W',pic:'drought',fx:'heat',t:'雨が降らず水不足',x:'ダムの水が少なくなりました。',f:p=>[...rw(p,'hydro',-12,'水が少ない'),...rw(p,'geo',3,'水不足に強い')]},
+ {c:'T',pic:'pero',t:'新型太陽電池で発電アップ',x:'ビルの壁にも貼れる太陽電池が登場。',f:p=>rw(p,'pv',5)},
+ {c:'T',pic:'dc',t:'AIデータセンターがやってきた',x:'電気をたくさん使う施設です。電気に余裕のある市に来ます。',f:p=>{const s=surplus(p);return s>=5?flat(`⚡ 電気の余裕 ${s}（来てくれた！）`,40):flat(`⚡ 電気の余裕 ${s}（足りなくて断った）`,-10);}},
+ {c:'T',pic:'ev',t:'電気自動車ブーム',x:'CO2の少ない電気が人気になりました。',f:p=>[...rws(p,ZERO,3,'CO2ゼロ'),...rws(p,FIREID,-2,'CO2が出る')]},
+ {c:'T',pic:'led',t:'省エネ家電が広がる',x:'使う電気がへって、燃料代が浮きました。',f:p=>FIRE(p)?rws(p,FIREID,5,'燃料代が浮いた'):flat('🏠 電気代が下がって市民が喜んだ',5)},
+ {c:'T',pic:'grid',t:'送電線をパワーアップ',x:'余った電気を、ほかの地域に送れるようになりました。',f:p=>[...rw(p,'pv',4),...rw(p,'wind',4)]},
+ {c:'T',pic:'bat',t:'蓄電池に国の補助金',x:'電気をためる設備に、国がお金を出しました。',f:p=>rw(p,'bat',15)},
+ {c:'V',pic:'protest',t:'「森を切らないで」の声',x:'太陽光パネルを置きすぎた市では、反対運動が起きました。',f:p=>{const c=own(p,'pv');return c>=5?flat(`☀️ 太陽光×${c}（置きすぎ）`,-30):c?flat(`☀️ 太陽光×${c}（ほどよい数で理解された）`,5):[];}},
+ {c:'V',pic:'consent',t:'原子力に地元の理解が進む',x:'説明会を重ね、理解が進みました。',f:p=>rw(p,'nuc',20)},
+ {c:'V',pic:'geo',t:'地熱の温泉町が大人気',x:'観光客がたくさん来ました。',f:p=>rw(p,'geo',20)},
+ {c:'V',pic:'bio',t:'バイオマスの木くずが足りない',x:'燃料を高く買うことになりました。',f:p=>rw(p,'bio',-12)},
+ {c:'V',pic:'wind',t:'風車が観光名所に',x:'風車を見に、観光客がやってきました。',f:p=>rw(p,'wind',10)},
+ {c:'V',pic:'coal',fx:'warn',t:'石炭火力に批判の声',x:'CO2が多いと、市民が心配しています。',f:p=>rw(p,'coal',-10)}];
+
+/* ===== 年末のみんなのニュース（全員に効く） ===== */
+const YN=[
+ {pic:'sunny',t:'晴れの日が多い1年',x:'太陽光がよく発電しました（1.3倍）。',f:{sun:1.3},fx:'good'},
+ {pic:'cloudy',t:'梅雨が長い1年',x:'太陽光の発電が半分以下になりました。',f:{sun:.4},fx:'rain'},
+ {pic:'typhoon',t:'台風が次々に上陸',x:'風力はほとんど止まり、太陽光も少なめ。',f:{wind:.2,sun:.7},fx:'storm'},
+ {pic:'windy',t:'風がよくふく1年',x:'風力がよく回りました（1.4倍）。',f:{wind:1.4},fx:'good'},
+ {pic:'drought',t:'雨が少ない1年',x:'水力の発電が少なくなりました。',f:{water:.4},fx:'heat'},
+ {pic:'heat',t:'記録的な猛暑',x:'どの市も、使う電気が1割ふえます。',f:{dem:1.1},fx:'heat'},
+ {pic:'cold',t:'きびしい寒波',x:'どの市も、使う電気が1割ふえます。',f:{dem:1.1},fx:'cold'},
+ {pic:'led',t:'省エネが広がった1年',x:'どの市も、使う電気が1割へります。',f:{dem:.9},fx:'good'},
+ {pic:'yenDown',t:'燃料が値上がり',x:'火力の燃料代が1.5倍になりました。',f:{fuel:1.5},fx:'warn'},
+ {pic:'yenUp',t:'燃料が値下がり',x:'火力の燃料代が3割安くなりました。',f:{fuel:.7},fx:'good'},
+ {pic:'quake',t:'大きな地震',x:'原子力は安全確認のため、この1年止まります。',f:{nucStop:1},fx:'warn'},
+ {pic:'grid',t:'おだやかな1年',x:'大きなできごとはありませんでした。',f:{},fx:'good'},
+ {pic:'ev',t:'電気自動車が一気にふえた',x:'どの市も、使う電気が1割5分ふえます。',f:{dem:1.15},fx:'warn'},
+ {pic:'hydro',t:'雨が多い1年',x:'ダムに水がたまり、水力が1.4倍。でも太陽光は少なめ。',f:{water:1.4,sun:.8},fx:'rain'},
+ {pic:'windUp',t:'風が弱い1年',x:'風力の発電が半分になりました。',f:{wind:.5},fx:'warn'},
+ {pic:'strait',t:'タンカーが遠回り',x:'燃料を運ぶ船が遠回りして、火力の燃料代が1.3倍。',f:{fuel:1.3},fx:'warn'},
+ {pic:'dc',t:'データセンターが次々に完成',x:'どの市も、使う電気が1割ふえます。',f:{dem:1.1},fx:'warn'}];
+
+/* ===== 4年に1度の大ルーレット（プラスとマイナス） ===== */
+const GEN=PL.filter(x=>x.out);
+const UPX={lng:'新しいガス田が見つかった',coal:'石炭をきれいに燃やす新技術',oil:'産油国が石油をふやした',nuc:'新しい安全技術ができた',pv:'新型パネルが大ヒット',wind:'海の上の風車がブーム',hydro:'雨の多い時代が来た',geo:'地下の蒸気がたくさん見つかった',bio:'木くずのリサイクルが広がった'};
+const DOWNX={lng:'ガスの輸入が止まりがち',coal:'石炭に世界のきびしいルール',oil:'産油国で争いが続く',nuc:'安全点検で運転がへった',pv:'パネルの材料が手に入らない',wind:'風の弱い時代が来た',hydro:'雨の少ない時代が来た',geo:'地下の蒸気がへってきた',bio:'木くずが足りなくなった'};
+
+/* ===== 災害マス ===== */
+const DIS=[{pic:'quake',t:'大きな地震',fx:'warn'},{pic:'typhoon',t:'大型台風',fx:'storm'},{pic:'flood',t:'集中豪雨',fx:'rain'},{pic:'cold',t:'記録的な大雪',fx:'cold'},{pic:'heat',t:'猛暑で機械が故障',fx:'heat'},{pic:'broken',t:'落雷で設備がこわれた',fx:'warn'}];
+const BROKEN_YEARS=2;
+
+/* ===== ガチャのアイテム ===== */
+const ITEMS={
+ sub:{i:'💰',n:'補助金チケット',r:'N',d:'すぐに +20億円'},
+ fuel:{i:'⛽',n:'燃料クーポン',r:'N',d:'次の年末、燃料代が半分',keep:1},
+ batt:{i:'🔋',n:'予備バッテリー',r:'N',d:'次の年末、電気 +5',keep:1},
+ fix:{i:'🔧',n:'修理キット',r:'R',d:'止まった発電所を、自分の番にすぐ直せる',keep:1,use:1},
+ amu:{i:'🛡️',n:'防災お守り',r:'R',d:'次の災害マスで、発電所が止まらない',keep:1},
+ cpn:{i:'🎟️',n:'建設割引券',r:'R',d:'次の建て増しマスで、1つ半額',keep:1},
+ dash:{i:'👟',n:'ダッシュシューズ',r:'R',d:'自分の番に使うと、ルーレットの数 +3',keep:1,use:1},
+ gold:{i:'🌟',n:'ゴールデン補助金',r:'SR',d:'すぐに +80億円'},
+ free:{i:'🏗️',n:'無料建設券',r:'SR',d:'好きな発電所を1つ、ただで建てる'}};
+const RAR={N:{p:55,n:'ノーマル',c:'#7f8c8d'},R:{p:35,n:'レア',c:'#2e86de'},SR:{p:10,n:'スーパーレア',c:'#f1b400'}};
+const GACHA_MORE=30,MAXITEM=4;
+
+/* ===== エネルギークイズ ===== */
+const QZ=[
+ {q:'いま日本で、いちばん多くの電気をつくっている発電方法は？',a:['火力発電','水力発電','風力発電'],k:0,m:'日本の電気の約7割は、LNG・石炭・石油を燃やす火力発電です。'},
+ {q:'太陽光発電が電気をつくれないのはいつ？',a:['夜','夏の昼','風の強い日'],k:0,m:'太陽光は光で発電するので、夜は発電できません。雨やくもりの日も少なくなります。'},
+ {q:'発電するときに、CO2をほとんど出さないのは？',a:['風力発電','石炭火力発電','石油火力発電'],k:0,m:'風力・太陽光・水力・地熱は、発電するときにCO2をほとんど出しません。'},
+ {q:'地熱発電は、何の力で発電する？',a:['地下の熱でできた蒸気','海の波','月の光'],k:0,m:'火山の多い日本は、地熱の資源が多い国です。'},
+ {q:'日本は、火力発電の燃料（天然ガス・石炭・石油）をどうやって手に入れている？',a:['ほとんど外国から輸入','ほとんど国内でとれる','すべて海水からつくる'],k:0,m:'燃料のほとんどを輸入しているので、世界のできごとで値段が大きく変わります。'},
+ {q:'電気をためておいて、あとで使える装置は？',a:['蓄電池','変圧器','発電機'],k:0,m:'蓄電池は、天気しだいの太陽光や風力を助けます。'},
+ {q:'火力発電で、タービンを回しているのは？',a:['燃料を燃やしてつくった蒸気','風','人の力'],k:0,m:'燃料を燃やして水を蒸気にし、その力でタービンと発電機を回します。'},
+ {q:'発電機の中で電気が生まれるしくみは？',a:['磁石とコイルを動かす','水を冷やす','光を集める'],k:0,m:'磁石とコイルの位置が変わると電気が生まれます（電磁誘導）。太陽光はこれとちがい、光から直接電気をつくります。'},
+ {q:'再生可能エネルギーではないものは？',a:['石炭','太陽光','風力'],k:0,m:'石炭・石油・天然ガスは、使うとなくなる化石燃料です。'},
+ {q:'バイオマス発電の燃料は？',a:['木くずや家畜のふんなど','ウラン','石油'],k:0,m:'生き物からできた資源を燃やして発電します。'},
+ {q:'停電を起こさないために、電力会社が気をつけていることは？',a:['使う量とつくる量を、いつも同じにする','できるだけ発電を止める','夜だけ発電する'],k:0,m:'電気はためにくいので、使う量に合わせて発電する量を細かく調整しています。'},
+ {q:'水力発電は、水の何を利用している？',a:['高い所から流れ落ちる力','水の色','水のにおい'],k:0,m:'ダムにためた水を落として水車を回し、発電します。'}];
+const RISKS=[{t:'新しい発電技術に、大きくお金を出す？',i:'💡'},{t:'燃料を外国から一気に買いだめする？',i:'🚢'},{t:'電気を高く売る、大きな契約をする？',i:'📝'},{t:'海の上の大きな風車の計画に参加する？',i:'🌊'}];
+const VOTES=[
+ {t:'となりの市と送電線をつないで、電気を助け合う？',i:'🗼',a:{l:'つなぐ',m:-20,grid:3,d:'全員 −20億円。これから、足りない電気を3まで助けてもらえる'},b:{l:'つながない',m:10,d:'全員 +10億円'}},
+ {t:'みんなで節電キャンペーンをする？',i:'💡',a:{l:'する',m:-10,demNext:.9,d:'全員 −10億円。次の決算で使う電気が1割へる'},b:{l:'しない',m:10,d:'全員 +10億円'}},
+ {t:'みんなで木を植えて、CO2を減らす？',i:'🌳',a:{l:'植える',m:-15,co2:-10,d:'全員 −15億円。全員のCO2が10へる'},b:{l:'植えない',m:10,d:'全員 +10億円'}},
+ {t:'防災訓練をして、災害に備える？',i:'⛑️',a:{l:'備える',m:-15,shield:1,d:'全員 −15億円。次の災害マスで、発電所が止まらない'},b:{l:'やめておく',m:10,d:'全員 +10億円'}},
+ {t:'新しい発電技術の研究に、みんなでお金を出す？',i:'🔬',a:{l:'出す',gamble:1,d:'ルーレット6以上で全員 +40億円、5以下で全員 −20億円'},b:{l:'出さない',m:10,d:'全員 +10億円'}}];
+
+/* ===== 状態 ===== */
+let setup={n:4,years:12,pl:Array.from({length:7},()=>({name:''}))};
+let G=null;
+const CP=()=>G.P[G.cur];
+const need=()=>30+Math.round(12*(G.year-1)/Math.max(1,G.years-1));
+const spurt=()=>G.year>G.years-2?2:1;
+
+/* ===== 準備画面 ===== */
+function renderSetup(){
+ app.innerHTML=`<div class="card hero"><div class="icons">${['🔥','⚛️','☀️','🌬️','💧','♨️','🌳','🔋'].map(i=>`<span>${i}</span>`).join('')}</div><h2>エネルギー戦略すごろく</h2>
+ <p>あなたは市長。<b>発電所を選んで</b>、電気を止めずに市を育てよう！</p></div>
+ <div class="card"><h2>① 人数と名前</h2><div class="row" style="margin-bottom:8px">${[2,3,4,5,6,7].map(n=>`<button class="nbtn ${n===setup.n?'sel':''}" data-n="${n}">${n}人</button>`).join('')}</div>
+ ${setup.pl.slice(0,setup.n).map((p,i)=>`<div class="prow"><span class="dot" style="background:${COLORS[i]}">${i+1}</span><input data-i="${i}" value="${esc(p.name)}" placeholder="プレイヤー${i+1}" maxlength="10"></div>`).join('')}</div>
+ <div class="card"><h2>② 遊ぶ長さ（全員が1回ずつ回ると1年）</h2><div class="row">${[[8,'8年（約20分）'],[12,'12年（約30分）'],[16,'16年（約40分）']].map(([k,l])=>`<button class="nbtn ${k===setup.years?'sel':''}" data-y="${k}">${l}</button>`).join('')}</div>
+ <p class="small">時間が来たら、画面右下の「ゲームを終える」でいつでも結果発表にできます。</p>
+ <div style="margin-top:10px"><button id="start" class="big">⚡ 発電所を買いに行く！</button></div></div>
+ <div class="card"><h2>📖 ルール</h2><ul class="rules">
+  <li>🏙️ 最初に、予算<b>${START}億円をぜんぶ使って</b>発電所を買います。</li>
+  <li>🎡 順番に<b>ルーレット（1〜10）</b>を回して進みます。ゴールはありません。</li>
+  <li>⛅🌍💡🗣️ <b>できごとマス</b>は、持っている発電所しだいで、よくも悪くもなります。</li>
+  <li>🏗️ <b>建て増しマス</b>で発電所をふやせます。こわすことはできません。</li>
+  <li>🌪️ <b>災害マス</b>では、自分の発電方法が1つ、<b>${BROKEN_YEARS}年間止まります</b>。</li>
+  <li>🎰 <b>ガチャマス</b>でアイテムが手に入ります。</li>
+  <li>🎡 <b>4年に1度の大ルーレット</b>で、大きく伸びる発電方法（プラス）と、大きく落ちる発電方法（マイナス）が決まります。</li>
+  <li>📰 毎年はじめに、その年の<b>できごと</b>が発表されます。</li>
+  <li>💴 電力市場　❓ クイズ　🎲 大勝負　🏁 スタートを通ると補助金。</li>
+  <li>💹 全員が1回ずつ回ると<b>年末の決算</b>。電気が足りないと<b>停電</b>！</li>
+  <li>🏛️ 2年ごとに<b>市長会議</b>。全員で多数決。</li>
+  <li>🏆 順位は最後の結果発表まで<b>ひみつ</b>。お金＋発電所の価値−CO2の後始末代＋称号で決まります。</li></ul></div>`;
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setup.n=+b.dataset.n;renderSetup();});
+ app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{setup.years=+b.dataset.y;renderSetup();});
+ app.querySelectorAll('input[data-i]').forEach(el=>el.oninput=()=>{setup.pl[+el.dataset.i].name=el.value.trim();});
+ $('start').onclick=()=>startGame();window.scrollTo(0,0);}
+
+/* ===== 発電所えらび ===== */
+function plGrid(p,undo,half){return`<div class="plgrid">${PL.map(x=>{const c=own(p,x.id),pr=half?Math.round(x.price/2):x.price,can=p.money>=pr&&(!x.max||c<x.max);
+ return`<div class="plc" style="--pc:${x.col}"><div class="plh"><span class="pli">${x.i}</span><b>${x.n}</b><span class="plcnt">${c?'×'+c:''}</span></div>
+ <div class="pls">💰${half?`<s>${x.price}</s> <b class="okc">${pr}</b>`:x.price}億円　⚡${x.out}${x.fuel?`　⛽${x.fuel}/年`:''}${x.co2?`　☁️${x.co2}/年`:''}</div><div class="plsay">${x.say}</div>
+ <div class="plb">${undo?`<button class="sub" data-sell="${x.id}" ${c?'':'disabled'}>−</button>`:''}<button data-buy="${x.id}" ${can?'':'disabled'}>＋ 建てる</button></div></div>`;}).join('')}</div>`;}
+const canBuyAny=p=>PL.some(x=>p.money>=x.price&&(!x.max||own(p,x.id)<x.max));
+function supBar(s,n){return`<div class="pbar"><i style="width:${Math.min(100,n?s/n*100:0)}%;background:${s<n?'#e8251a':'#2fae6a'}"></i></div>`;}
+function buyPhase(i){return new Promise(res=>{const p=G.P[i];let first=true;
+ const draw=()=>{const s=supplyOf(p).tot,n=need(),ok=!canBuyAny(p),y=window.scrollY;
+  app.innerHTML=`<div class="card buyhead" style="border-color:${p.color}"><div class="tname"><span class="dot" style="background:${p.color}">${i+1}</span> ${esc(p.name)}さんの市　発電所を買おう</div>
+  <div class="buybar"><span class="money">💰 のこり ${fmt(p.money)}</span><span>⚡ 発電 <b>${s}</b> ／ 使う電気 <b>${n}</b> ${s<n?'<b class="ng">足りない！</b>':'<b class="okc">OK</b>'}</span><span>⛽ 燃料代 ${fuelOf(p)}億円/年</span><span>☁️ CO2 ${co2Of(p)}/年</span></div>
+  ${supBar(s,n)}<p class="small">予算をぜんぶ使い切るまで買います。電気が足りないと、年末に停電します。</p></div>
+  <div class="card">${plGrid(p,true)}</div>
+  <div class="row" style="justify-content:center;margin-bottom:20px"><button id="bok" class="big" ${ok?'':'disabled'}>${ok?'これで決定！':`あと ${fmt(p.money)} 使えます`}</button></div>`;
+  app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const x=PM[b.dataset.buy];if(p.money<x.price)return;p.money-=x.price;p.pl[x.id]=own(p,x.id)+1;sfx('coin');draw();});
+  app.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const x=PM[b.dataset.sell];if(!own(p,x.id))return;p.money+=x.price;p.pl[x.id]--;sfx('click');draw();});
+  $('bok').onclick=async()=>{if(canBuyAny(p))return;
+   if(supplyOf(p).tot<need()){const v=await modal({icon:'⚠️',cls:'warn',title:'電気が足りません',body:`発電 ${supplyOf(p).tot} ／ 使う電気 ${need()}<br>このままだと、年末に停電します。`,buttons:[{label:'このまま決定',v:1,cls:'risky'},{label:'もどって考える',v:0,cls:'sub'}]});if(!v)return;}
+   sfx('fan');confetti(40);const nx=G.P[i+1];
+   await modal({icon:'🏙️',cls:'good',title:`${esc(p.name)}さんの市ができた！`,body:`<div>${plIcons(p)}</div>${nx?`<p>次は <b>${esc(nx.name)}</b>さんの番です。</p>`:'<p>全員の市ができました！</p>'}`,buttons:[{label:nx?`${esc(nx.name)}さん、準備できた！ ▶`:'すごろくを始める ▶',v:1}]});
+   app.classList.remove('still');res();};
+  if(first){first=false;window.scrollTo(0,0);}else{app.classList.add('still');window.scrollTo(0,y);}};
+ draw();});}
+
+/* ===== ゲーム ===== */
+async function startGame(){
+ G={P:setup.pl.slice(0,setup.n).map((p,i)=>({name:p.name||`プレイヤー${i+1}`,color:COLORS[i],node:0,money:START,pl:{},co2:0,bo:0,laps:0,adds:0,shield:0,broken:[],items:[],dash:0,gacha:0,hit:0})),
+  cur:0,year:1,years:setup.years,busy:true,ended:false,used:{},vused:[],grid:0,demNext:1,up:null,down:null,yn:null,ynUsed:[]};
+ for(let i=0;i<G.P.length;i++)await buyPhase(i);
+ renderGame();
+ await modal({icon:'🏁',cls:'gold',title:`${yr(1)}年、スタート！`,body:'ルーレットを回して進もう。止まったマスで、できごとが起きます。<br>全員が1回ずつ回ると1年。<b>年末に決算</b>です。',buttons:[{label:'⚡ 出発！',v:1}]});
+ await yearStart();await turnStart();}
+function renderGame(){
+ app.innerHTML=`<div class="game"><div class="stage" id="stage"><div class="cam"><div class="tilt" id="tilt"><div class="map" id="map"></div></div></div><div class="hud" id="hud"></div></div><div class="side" id="side"></div></div>`;
+ buildMap();fit();renderPawns();renderHud();renderSide();window.scrollTo(0,0);}
+const DPOS=[[400,330],[640,320],[1180,330],[1420,320],[1480,560],[1450,800],[1180,890],[640,880],[380,890],[340,640],[560,700],[1260,650]];
+function buildMap(){const m=$('map');const pts=[...NODES,NODES[0]].map(n=>`${n.x},${n.y}`).join(' ');
+ m.innerHTML=`<div class="board-base"></div><svg width="1820" height="1220" viewBox="0 0 1820 1220">
+ <defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" style="fill:var(--ground)"/><circle cx="12" cy="14" r="5" style="fill:var(--ground2)"/><circle cx="30" cy="30" r="4" style="fill:var(--ground2)"/></pattern></defs>
+ <rect width="1820" height="1220" rx="34" fill="url(#gp)"/>
+ <polyline points="${pts}" fill="none" stroke="#e9d3a6" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"/>
+ <polyline points="${pts}" fill="none" stroke="#fff6e0" stroke-width="6" stroke-dasharray="14 12" stroke-linejoin="round"/></svg>`+
+ DPOS.map((d,i)=>`<div class="bb deco ${i%3?'sway':''}" id="dc${i}" style="left:${d[0]}px;top:${d[1]}px;--fs:${40+(i%3)*8}px"><div class="up">${DECO[i%DECO.length]}</div></div>`).join('')+
+ `<div class="bb center" style="left:910px;top:650px"><div class="up" id="ctr"></div></div>`+
+ NODES.map(n=>`<div class="nd" id="nd${n.i}" style="left:${n.x}px;top:${n.y}px"><div class="sq ${n.t}"><span class="si">${TYPE[n.t][0]}</span><span class="sl">${TYPE[n.t][1]}</span></div></div>`).join('')+
+ `<div class="bb stopsign" style="left:${NODES[0].x}px;top:${NODES[0].y-46}px"><div class="up" style="background:#d49a00">スタート／補助金</div></div><div id="pawns"></div>`;
+ setCenter();}
+function setCenter(){const c=$('ctr');if(c)c.innerHTML=`<div class="ci">⚡</div><div class="cn">${yr(G.year)}年</div><div class="cy">${G.year}年目 ／ 全${G.years}年</div>`;}
+function fit(){const st=$('stage'),t=$('tilt');if(!st||!t)return;const z=Math.max(.6,Math.min(1.05,st.clientWidth/1080,st.clientHeight/640));t.style.setProperty('--z',z);}
+addEventListener('resize',fit);
+function focus(i){const n=NODES[i],m=$('map');if(m)m.style.transform=`translate(${-n.x}px,${-n.y}px)`;}
+function renderPawns(hop){const box=$('pawns');if(!box)return;const at={};
+ box.innerHTML=G.P.map((p,i)=>{const n=NODES[p.node],k=at[p.node]=(at[p.node]||0)+1,ox=[0,-26,26,-13,13,-32,32][k-1],oy=[0,10,10,26,26,-12,-12][k-1];
+  return`<div class="pawn ${i===G.cur?'cur':''} ${hop===i?'hop':''}" style="left:${n.x+ox}px;top:${n.y+oy+8}px;--c:${p.color}"><div class="psh"></div><div class="pst"><div class="phop"><div class="pbody">🏙️<b>${i+1}</b></div><div class="pbase"></div></div></div></div>`;}).join('');}
+function renderHud(){if(!$('hud'))return;
+ $('hud').innerHTML=`<div class="box"><div class="hrow"><span>📅 <b style="font-size:1.15rem">${yr(G.year)}年</b> <span class="small">${G.year}年目／全${G.years}年</span></span><span>🏙️ どの市も使う電気 <b style="font-size:1.1rem">${need()}</b></span>${spurt()>1?'<span style="color:#c0392b">🔥 ラストスパート：決算の利益2倍</span>':''}</div>
+ <div class="hrow hrow2">${G.yn?`<span>📰 今年：<b>${G.yn.t}</b></span>`:''}${G.up?`<span class="upc">📈 ${PM[G.up].i}${PM[G.up].n} 1.5倍</span>`:''}${G.down?`<span class="dnc">📉 ${PM[G.down].i}${PM[G.down].n} 半分</span>`:''}</div>
+ <div class="mbar"><i style="width:${Math.round(G.year/G.years*100)}%"></i></div></div>`;}
+function renderSide(){if(!$('side'))return;const p=CP(),s=supplyOf(p).tot,n=need();
+ $('side').innerHTML=`<div class="turn" style="border-color:${p.color}"><div class="tname"><span class="dot" style="background:${p.color}">${G.cur+1}</span>🏙️ ${esc(p.name)}さんの番</div>
+ <div class="money ${p.money<0?'neg':''}" id="pmoney">💰 ${fmt(p.money)}</div>
+ <div class="sup">⚡ 発電 ${s} ／ 使う電気 ${n} ${s<n?'<span class="ng">足りない！</span>':''}</div>${supBar(s,n)}
+ <div class="tsub">${plIcons(p)}<br>☁️ CO2 ${co2Of(p)}/年 ・ ⛽ 燃料代 ${fuelOf(p)}億円/年${p.broken.length?`<br>🌪️ 止まっている：${p.broken.map(b=>`${PM[b.id].i}${PM[b.id].n}（あと${b.left}年）`).join('、')}`:''}${p.shield?'<br>⛑️ 防災訓練ずみ':''}${G.grid?`<br>🗼 送電線で ${G.grid} まで助け合い`:''}</div>
+ ${p.items.length?`<div class="items"><b>🎒 アイテム</b>${p.items.map((k,j)=>{const it=ITEMS[k],can=!G.busy&&it.use&&(k!=='fix'||p.broken.length)&&!(k==='dash'&&p.dash);return`<button class="item ${it.r}" data-use="${j}" ${can?'':'disabled'} title="${it.d}">${it.i}<small>${it.n}</small></button>`;}).join('')}${p.dash?'<div class="small okc">👟 次のルーレット +3</div>':''}</div>`:''}
+ <div id="act">${G.busy?'':`<button id="spin">🎡 ルーレットを回す</button>`}</div></div>
+ <div class="plist">${G.P.map((q,i)=>`<div class="pr ${i===G.cur?'now':''}"><span class="dot" style="background:${q.color}">${i+1}</span><span class="pn">${esc(q.name)}</span><span class="pp">${PL.filter(x=>own(q,x.id)).map(x=>x.i).join('')}</span></div>`).join('')}
+ <div class="small" style="text-align:center">お金と順位は、結果発表まで ひみつ</div></div>
+ <div class="eracard"><b>マスのしるし</b><div class="legend">${Object.entries(TYPE).map(([k,v])=>`<span>${v[0]}${v[1]}</span>`).join('')}</div><p class="small" style="margin:4px 0 0">⛅🌍💡🗣️ は、発電所しだいで、よくも悪くもなる</p></div>
+ <div style="text-align:right;margin-top:8px"><button class="sub" id="endg" style="font-size:.8rem;padding:4px 12px">⏹ ゲームを終える</button></div>`;
+ if($('spin'))$('spin').onclick=spin;
+ $('side').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>useItem(p,+b.dataset.use));
+ $('endg').onclick=async()=>{if(G.busy)return;const v=await modal({icon:'⏹',title:'ゲームを終えて結果発表にしますか？',body:'先生の合図があったときに押してください。',buttons:[{label:'結果発表へ',v:1},{label:'続ける',v:0,cls:'sub'}]});if(v)finish();};}
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&$('spin')&&$('modal').classList.contains('hidden')){ev.preventDefault();spin();}});
+
+/* ===== ターン ===== */
+async function turnStart(){const p=CP();G.busy=false;focus(p.node);renderPawns();renderSide();renderHud();
+ await banner(`🏙️ ${esc(p.name)}さんの番！`,`${yr(G.year)}年`,p.color,1200);}
+async function spin(){if(G.busy)return;G.busy=true;renderSide();const p=CP();
+ let n=await spinWheel();if(p.dash){n+=p.dash;p.dash=0;sfx('good');await banner(`👟 ダッシュ！ ${n-3}＋3＝${n}マス`,'',p.color,1100);}await move(p,n);
+ const nd=$('nd'+p.node);if(nd)nd.classList.add('lit');await sleep(250);await land(p,NODES[p.node]);if(nd)nd.classList.remove('lit');
+ await endTurn();}
+async function move(p,steps){for(let s=steps;s>0;s--){const nx=(p.node+1)%NN;
+  p.node=nx;focus(nx);renderPawns(G.cur);sfx('hop');await sleep(RM?60:280);
+  if(nx===0){p.laps++;if(s>1)await startBonus(p,true);}}}
+
+/* ===== マスの出来事 ===== */
+async function land(p,nd){const t=nd.t;
+ if(t==='S')return startBonus(p,false);if(t==='A')return buildSq(p);if(t==='D')return disasterSq(p);if(t==='G')return gachaSq(p);if(CAT[t])return evSquare(p,t);
+ if(t==='Q')return quizSq(p);if(t==='R')return risk(p);if(t==='M')return market(p);}
+async function startBonus(p,pass){const g=pass?20:40;p.money+=g;sfx('coin');renderSide();floatMoney(g);particles({kind:'rise',e:['⚡','💰','✨'],n:14,d:1.5,fs:30});
+ if(pass)await banner(`🏁 スタートを通過！ +${g}億円`,'国からの補助金','#d49a00',1300);
+ else await modal({icon:'🏁',cls:'gold',title:`スタートにぴったり！ +${g}億円`,body:'国からの補助金が2倍になりました。',buttons:[OK]});}
+async function evSquare(p,c){const C=CAT[c],pool=EVS.filter(e=>e.c===c);G.used[c]=G.used[c]||[];
+ let av=pool.filter(e=>!G.used[c].includes(e.t));if(!av.length){G.used[c]=[];av=pool;}
+ const ev=pick(av);G.used[c].push(ev.t);const rows=ev.f(p);let tot=rows.reduce((a,r)=>a+r.v,0),note='';
+ const rank=tot>0?'up':tot<0?'down':'normal';
+ if(rank==='down')await eventFx(ev.fx||'warn');
+ else if(rank==='up'){sfx('good');particles({kind:'burst',e:['✨','🌟','⚡'],n:16,d:1.2,fs:30});tint('rgba(255,230,120,.3)',1100);}
+ else sfx('news');
+ p.money+=tot;renderSide();if(tot)floatMoney(tot);
+ await modal({cls:rank==='up'?'good':rank==='down'?'warn':'',raw:`<span class="evcat" style="background:${C.c}">${C.i} ${C.n}マス</span>
+  <div class="evimg"><img src="img/${ev.pic}.jpg" alt=""></div><h2>${ev.t}</h2><p class="evx">${ev.x}</p>
+  ${rkTag(rank)}
+  ${rows.length?`<table class="evt">${rows.map(r=>`<tr><td>${r.t}</td><td class="${r.v>0?'okc':r.v<0?'ng':''}">${sg(r.v)}</td></tr>`).join('')}</table>`:'<p>関係する発電所をもっていないので、えいきょうなし。</p>'}
+  ${note?`<p class="okc">${note}</p>`:''}<div class="evtot">${esc(p.name)}さん <span class="${tot>0?'okc':tot<0?'ng':''}">${sg(tot)}</span></div>`,buttons:[OK]});}
+async function buildSq(p){sfx('card');const n0=PL.reduce((a,x)=>a+own(p,x.id),0);
+ await new Promise(res=>{const ov=$('modal');
+  const draw=()=>{const s=supplyOf(p).tot,n=need(),k=PL.reduce((a,x)=>a+own(p,x.id),0)-n0,cp=p.items.includes('cpn'),old=$('mwrap').querySelector('.mbox.bld'),y=old?old.scrollTop:0;
+   $('mwrap').innerHTML=`<div class="mbox gold wide bld ${old?'still':''}"><div class="micon">🏗️</div><h2>建て増しマス！ 発電所をふやせます</h2>
+   <p class="bmoney">💰 ${fmt(p.money)}　⚡ 発電 ${s} ／ 使う電気 ${n}${s<n?' <span class="ng">足りない！</span>':''}</p>${supBar(s,n)}
+   <p class="small">建てた発電所は、こわせません。</p>${cp?'<p class="cpn">🎟️ 建設割引券：次に建てる1つが半額！</p>':''}${plGrid(p,false,cp)}
+   <div class="mbtns"><button id="bdone">${k?`${k}つ建てた。おわる ▶`:'今回は建てない ▶'}</button></div></div>`;
+   $('mwrap').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const x=PM[b.dataset.buy],cp=p.items.includes('cpn'),pr=cp?Math.round(x.price/2):x.price;if(p.money<pr)return;p.money-=pr;if(cp)p.items.splice(p.items.indexOf('cpn'),1);p.pl[x.id]=own(p,x.id)+1;sfx('coin');particles({kind:'burst',e:[x.i,'✨'],n:10,d:1,fs:30});renderSide();draw();});
+   if(old)$('mwrap').querySelector('.mbox').scrollTop=y;
+   $('bdone').onclick=()=>{ov.classList.add('hidden');res();};};
+  draw();ov.classList.remove('hidden');});
+ const k=PL.reduce((a,x)=>a+own(p,x.id),0)-n0;if(k){p.adds++;sfx('fan');await banner(`🏗️ 発電所を${k}つ建て増し！`,'',p.color,1100);}
+ renderSide();}
+async function quizSq(p){const ok=await askQ(pick(QZ),'<b>❓ エネルギークイズ</b> 正解で +20億円<br>');
+ if(ok){p.money+=20;renderSide();floatMoney(20);sfx('coin');}}
+async function market(p){const s=surplus(p);let g,msg;
+ if(s>0){g=Math.min(50,s*4);msg=`電気の余裕 ${s}。余った電気を市場で売った！`;}
+ else if(s<0){g=s*3;msg=`電気が ${-s} 足りない。市場で高く買うことになった…`;}
+ else{g=5;msg='電気はぴったり。少しだけ売れた。';}
+ if(g<0)await eventFx('warn');else sfx('coin');p.money+=g;renderSide();floatMoney(g);
+ await modal({icon:'💴',cls:g>0?'good':'warn',title:`電力市場 ${sg(g)}`,body:`${msg}${rkTag(g>0?'up':'down')}<p class="memo">電気が余る市は売ってもうけ、足りない市は買います。発電所の数と、使う電気のバランスが大切です。</p>`,buttons:[OK]});}
+async function risk(p){const r=pick(RISKS),win=60,lose=40,safe=10;
+ const v=await modal({icon:'🎲',cls:'gold',title:`大勝負マス！ ${r.i} ${r.t}`,body:`<div class="riskbox"><div><b>🛡️ 安全にいく</b><br>確実に <b class="okc">+${safe}億円</b></div><div><b>🔥 勝負する</b><br>ルーレット <b>6〜10</b> で <b class="okc">+${win}億円</b><br>1〜5 で <b class="ng">−${lose}億円</b></div><div><b>🧠 クイズで勝負</b><br>正解で <b class="okc">+${win}億円</b><br>まちがえたら <b class="ng">−${lose}億円</b></div></div>`,
+  buttons:[{label:'🛡️ 安全にいく',v:1,cls:'sub'},{label:'🔥 ルーレットで勝負！',v:2,cls:'risky'},{label:'🧠 クイズで勝負！',v:3,cls:'risky'}]});
+ if(v===1){p.money+=safe;sfx('coin');renderSide();floatMoney(safe);return banner(`🛡️ 堅実に +${safe}億円`,'',p.color,1000);}
+ let ok;if(v===2){const n=await spinWheel();ok=n>=6;}else ok=await askQ(pick(QZ),'<b>🧠 クイズで勝負</b><br>');
+ if(ok){p.money+=win;sfx('fan');fireworks(3);confetti(40);renderSide();floatMoney(win);
+  await modal({icon:'🎉',cls:'good',title:`大成功！ +${win}億円`,body:rkTag('up'),buttons:[OK]});}
+ else{p.money-=lose;await eventFx('warn');renderSide();floatMoney(-lose);
+  await modal({icon:'💥',cls:'warn',title:`失敗… −${lose}億円`,body:rkTag('down'),buttons:[OK]});}}
+
+/* ===== 年のはじめ：大ルーレットと今年のできごと ===== */
+const rkTag=r=>`<div class="rk ${r}">${r==='up'?'😄 よかった！':r==='down'?'😣 ざんねん…':'😐 ふつう'}</div>`;
+async function yearStart(){if((G.year-1)%4===0)await bigRoulette();await yearNews();}
+async function yearNews(){let av=YN.filter(y=>!G.ynUsed.includes(y.t));if(!av.length){G.ynUsed=[];av=YN;}
+ const yn=pick(av);G.ynUsed.push(yn.t);G.yn=yn;renderHud();
+ if(yn.fx==='good'){sfx('good');particles({kind:'rise',e:['📰','✨'],n:10,d:1.2,fs:28});}else await eventFx(yn.fx);
+ await modal({cls:yn.fx==='good'?'good':'warn',raw:`<div class="news"><div class="nh">📰 ${yr(G.year)}年のできごと（全員に効く）</div>
+  <div class="evimg sm"><img src="img/${yn.pic}.jpg" alt=""></div><h2>${yn.t}</h2><p class="evx">${yn.x}</p>
+  <p class="small">この1年の年末の決算に効きます。建て増しマスで備えよう！</p></div>`,buttons:[{label:'今年もがんばろう ▶',v:1}]});}
+function plWheel(ids,title,sub,col){return new Promise(async res=>{const n=ids.length,st=360/n,idx=rand(n),ov=$('rlov');let g='';
+ ids.forEach((id,i)=>{const x=PM[id],a0=(i*st-st/2-90)*Math.PI/180,a1=((i+1)*st-st/2-90)*Math.PI/180,am=(i*st-90)*Math.PI/180;
+  const path=n===1?`<circle cx="150" cy="150" r="140" fill="${x.col}"/>`:`<path d="M150 150 L${150+140*Math.cos(a0)} ${150+140*Math.sin(a0)} A140 140 0 ${st>180?1:0} 1 ${150+140*Math.cos(a1)} ${150+140*Math.sin(a1)} Z" fill="${x.col}" stroke="#fff" stroke-width="3"/>`;
+  g+=path+`<text x="${150+98*Math.cos(am)}" y="${150+98*Math.sin(am)+10}" text-anchor="middle" font-size="${n>6?26:32}">${x.i}</text>`;});
+ ov.innerHTML=`<div class="rlwrap"><div class="rltitle" style="background:${col}">${title}<small>${sub}</small></div><div class="ptr">▼</div><svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="148" fill="#fff"/><g id="wg">${g}<circle cx="150" cy="150" r="26" fill="#fff" stroke="#22313a" stroke-width="5"/><text x="150" y="158" text-anchor="middle" font-size="22">⚡</text></g></svg></div>`;
+ ov.classList.remove('hidden');const w=$('wg');w.style.transformOrigin='150px 150px';w.style.transform='rotate(0deg)';void w.getBoundingClientRect();
+ w.style.transition=RM?'none':'transform 3s cubic-bezier(.15,.75,.2,1)';w.style.transform=`rotate(${1800+360-idx*st+(Math.random()*st*.5-st*.25)}deg)`;
+ if(SND&&!RM)for(let k=0;k<18;k++)setTimeout(()=>sfx('tick'),k*k*9);
+ await sleep(RM?100:3150);const x=PM[ids[idx]],r=document.createElement('div');r.className='rlres';r.innerHTML=`<span style="font-size:.7em">${x.i}${x.n}</span>`;document.body.appendChild(r);sfx('hop');
+ await sleep(RM?100:900);r.remove();ov.classList.add('hidden');res(ids[idx]);});}
+async function bigRoulette(){const ids=GEN.map(x=>x.id),last=Math.min(G.years,G.year+3);sfx('fan');fireworks(2);
+ await modal({icon:'🎡',cls:'gold',title:'4年に1度の大ルーレット！',body:`これから<b>${yr(G.year)}年〜${yr(last)}年</b>の${last-G.year+1}年間、<br><b class="okc">📈 プラス</b>の発電方法は<b>発電が1.5倍</b>、<b class="ng">📉 マイナス</b>の発電方法は<b>発電が半分</b>になります。<br>決まった瞬間、1つにつき <b class="okc">+10億円</b> ／ <b class="ng">−10億円</b>！`,buttons:[{label:'📈 プラスのルーレットを回す',v:1}]});
+ const up=await plWheel(ids,'📈 プラスのルーレット','1.5倍になるのは…','#1e9e5a');
+ sfx('fan');confetti(50);G.up=up;G.down=null;renderHud();renderSide();
+ await modal({icon:PM[up].i,cls:'good',title:`📈 プラス：${PM[up].n}！`,body:`${UPX[up]}<br>${last-G.year+1}年間、<b>${PM[up].n}の発電が1.5倍</b>！${gainTbl(up,10)}`,buttons:[{label:'📉 マイナスのルーレットを回す',v:1,cls:'risky'}]});
+ let dn=await plWheel(ids,'📉 マイナスのルーレット','半分になるのは…','#c0392b');
+ while(dn===up){await banner('プラスと同じだった！','もう一度回します','#c0392b',1100);dn=await plWheel(ids,'📉 マイナスのルーレット','半分になるのは…','#c0392b');}
+ G.down=dn;await eventFx('warn');renderHud();renderSide();
+ await modal({icon:PM[dn].i,cls:'warn',title:`📉 マイナス：${PM[dn].n}…`,body:`${DOWNX[dn]}<br>${last-G.year+1}年間、<b>${PM[dn].n}の発電が半分</b>。${gainTbl(dn,-10)}`,buttons:[{label:'OK ▶',v:1}]});}
+function gainTbl(id,per){const rows=G.P.map(p=>{const c=own(p,id),v=c*per;p.money+=v;return`<tr><td><span class="dot" style="background:${p.color}">${G.P.indexOf(p)+1}</span> ${esc(p.name)}</td><td>${PM[id].i}×${c}</td><td class="${v>0?'okc':v<0?'ng':''}">${c?sg(v):'えいきょうなし'}</td></tr>`;}).join('');
+ renderSide();return`<table class="evt">${rows}</table>`;}
+
+/* ===== 災害マス ===== */
+async function disasterSq(p){const d=pick(DIS);await eventFx(d.fx);
+ const cand=GEN.filter(x=>own(p,x.id)&&!isBroken(p,x.id)).map(x=>x.id);
+ const head=`<span class="evcat" style="background:#e8251a">🌪️ 災害マス</span><div class="evimg"><img src="img/${d.pic}.jpg" alt=""></div><h2>${d.t}！</h2>`;
+ const guard=p.shield?'shield':p.items.includes('amu')?'amu':null;
+ if(cand.length&&guard){if(guard==='shield')p.shield=0;else p.items.splice(p.items.indexOf('amu'),1);sfx('good');particles({kind:'burst',e:['🛡️','✨'],n:14,d:1.1,fs:30});renderSide();
+  return modal({cls:'good',raw:head+`<p class="evx">${guard==='shield'?'⛑️ 防災訓練':'🛡️ 防災お守り'}のおかげで、発電所は止まらなかった！</p>${rkTag('up')}`,buttons:[OK]});}
+ if(!cand.length)return modal({cls:'',raw:head+'<p class="evx">止まる発電所がなかった。</p>',buttons:[OK]});
+ await modal({cls:'warn',raw:head+`<p class="evx">自分の発電方法が1つ、<b>${BROKEN_YEARS}年間止まります</b>。<br>どれが止まるか、ルーレットで決めます。</p>`,buttons:[{label:'🎡 ルーレットを回す',v:1,cls:'risky'}]});
+ const id=await plWheel(cand,'🌪️ 止まる発電所は…',esc(p.name)+'さんの市','#e8251a');
+ p.broken.push({id,left:BROKEN_YEARS});p.hit++;shake();sfx('bad');renderSide();
+ await modal({cls:'warn',raw:`<div class="micon">${PM[id].i}</div><h2>${PM[id].n}×${own(p,id)} が止まった！</h2>
+  <p class="evx">年末の決算${BROKEN_YEARS}回のあいだ（今年と来年）、<b>${PM[id].n}は発電しません</b>。${PM[id].fuel?'燃料代もかかりません。':''}</p>
+  <p>⚡ 発電 ${supplyOf(p).tot} ／ 使う電気 ${need()}${supplyOf(p).tot<need()?' <b class="ng">足りない！</b>':''}</p>${rkTag('down')}
+  <p class="small">🔧 修理キット（ガチャ）があれば、すぐ直せます。建て増しマスで備えるのも手。</p>`,buttons:[OK]});}
+
+/* ===== ガチャ ===== */
+function rollItem(){let r=Math.random()*100,rr='N';for(const k of ['SR','R','N']){if(r<RAR[k].p){rr=k;break;}r-=RAR[k].p;}
+ return pick(Object.keys(ITEMS).filter(k=>ITEMS[k].r===rr));}
+async function gachaSq(p){let paid=false;
+ await modal({icon:'🎰',cls:'gold',title:'ガチャマス！',body:`1回むりょうでガチャを引けます。<div class="rarity">${Object.entries(RAR).map(([k,v])=>`<span style="background:${v.c}">${v.n} ${v.p}%</span>`).join('')}</div>`,buttons:[{label:'🎰 ガチャを引く！',v:1}]});
+ for(;;){const k=rollItem(),it=ITEMS[k],rr=RAR[it.r];p.gacha++;
+  await capsule(rr,it.r);
+  const msg=await giveItem(p,k);
+  const more=!paid&&p.money>=GACHA_MORE;
+  const v=await modal({cls:it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${msg?`<p class="okc"><b>${msg}</b></p>`:''}`,
+   buttons:more?[{label:`🎰 もう1回（${GACHA_MORE}億円）`,v:2,cls:'risky'},{label:'やめておく ▶',v:1,cls:'sub'}]:[OK]});
+  if(v===2){paid=true;p.money-=GACHA_MORE;floatMoney(-GACHA_MORE);renderSide();continue;}
+  break;}}
+async function capsule(rr,r){const ov=$('rlov');ov.innerHTML=`<div class="gwrap"><div class="gmac">🎰</div><div class="caps" style="--cc:${rr.c}"></div></div>`;ov.classList.remove('hidden');
+ if(SND&&!RM)for(let k=0;k<8;k++)setTimeout(()=>sfx('tick'),k*120);
+ await sleep(RM?80:1300);if(r==='SR'){fireworks(4);confetti(80);sfx('fan');}else if(r==='R'){confetti(30);sfx('good');}else sfx('coin');
+ ov.querySelector('.caps').classList.add('open');await sleep(RM?50:500);ov.classList.add('hidden');}
+async function giveItem(p,k){const it=ITEMS[k];
+ if(k==='sub'){p.money+=20;floatMoney(20);renderSide();return'+20億円！';}
+ if(k==='gold'){p.money+=80;floatMoney(80);renderSide();return'+80億円！';}
+ if(k==='free'){const ok=GEN.concat([PM.bat]).filter(x=>!x.max||own(p,x.id)<x.max);
+  const id=await modal({icon:'🏗️',cls:'gold',title:'無料建設券！ 好きな発電所を1つ',body:'えらんだ発電所を、ただで建てます。',buttons:ok.map(x=>({label:`${x.i} ${x.n}`,v:x.id}))});
+  p.pl[id]=own(p,id)+1;p.adds++;renderSide();return`${PM[id].i} ${PM[id].n}をただで建てた！`;}
+ if(p.items.length>=MAXITEM){p.money+=20;floatMoney(20);renderSide();return`アイテムがいっぱい（${MAXITEM}つまで）なので、20億円にかえた`;}
+ p.items.push(k);renderSide();return'🎒 アイテムに入れた';}
+async function useItem(p,j){if(G.busy)return;const k=p.items[j],it=ITEMS[k];if(!it||!it.use)return;
+ if(k==='dash'){if(p.dash)return;p.items.splice(j,1);p.dash=3;sfx('good');renderSide();return banner('👟 ダッシュシューズ！','次のルーレット +3',p.color,1000);}
+ if(k==='fix'){if(!p.broken.length)return;G.busy=true;
+  const id=p.broken.length===1?p.broken[0].id:await modal({icon:'🔧',title:'どれを直す？',body:'',buttons:p.broken.map(b=>({label:`${PM[b.id].i} ${PM[b.id].n}`,v:b.id}))});
+  p.broken=p.broken.filter(b=>b.id!==id);p.items.splice(j,1);sfx('fan');particles({kind:'burst',e:['🔧','✨',PM[id].i],n:14,d:1.1,fs:30});G.busy=false;renderSide();
+  return banner(`🔧 ${PM[id].n}が直った！`,'また発電できます',p.color,1200);}}
+
+/* ===== 年末：決算 ===== */
+async function yearEnd(){const yn=G.yn||YN[11],f=yn.f;sfx('news');await sleep(RM?50:400);
+ const dem=Math.round(need()*(f.dem||1)*(G.demNext||1)),saved=G.demNext<1;G.demNext=1;
+ const rows=G.P.map(p=>{const su=supplyOf(p,f);let tot=su.tot,help=0;if(tot<dem&&G.grid){help=Math.min(G.grid,dem-tot);tot+=help;}
+  const it=[];if(p.items.includes('batt')){p.items.splice(p.items.indexOf('batt'),1);tot+=5;it.push('🔋+5');}
+  let fuel=fuelOf(p,f.fuel||1);if(p.items.includes('fuel')&&fuel){p.items.splice(p.items.indexOf('fuel'),1);fuel=Math.round(fuel/2);it.push('⛽半額');}
+  const sold=Math.min(tot,dem),short=Math.max(0,dem-tot),co2=co2Of(p);
+  const profit=Math.round((sold*PRICE-fuel-short*5)*spurt());p.money+=profit;p.co2+=co2;if(short)p.bo++;
+  return{p,su,tot,help,short,profit,it,brk:p.broken.map(b=>PM[b.id].i).join('')};});
+ const anyBo=rows.some(r=>r.short);
+ if(anyBo){tint('rgba(0,0,0,.75)',1800);shake();sfx('bad');await sleep(RM?50:700);}else{sfx('fan');confetti(30);}
+ renderSide();
+ await modal({cls:anyBo?'warn':'good',raw:`<div class="news"><div class="nh">💹 ${yr(G.year)}年の年末　決算</div>
+  <p class="evx">今年のできごと：<b>${yn.t}</b></p>
+  <p>今年、どの市も使う電気：<b style="font-size:1.2rem">${dem}</b>${saved?'（節電キャンペーンで1割へった）':''}${spurt()>1?'　<b class="ng">🔥 利益2倍！</b>':''}</p>
+  <table><tr><th>市長</th><th>⚡ 発電</th><th>電気</th><th>今年の利益</th></tr>${rows.map(r=>`<tr class="${r.short?'bo':''}"><td><span class="dot" style="background:${r.p.color}">${G.P.indexOf(r.p)+1}</span> ${esc(r.p.name)}</td><td>${r.tot}${r.su.backup?` <span class="small">🔋+${r.su.backup}</span>`:''}${r.help?` <span class="small">🗼+${r.help}</span>`:''}${r.it.length?` <span class="small">${r.it.join(' ')}</span>`:''}${r.brk?` <span class="small">🌪️止:${r.brk}</span>`:''}</td><td>${r.short?`<b class="ng">💥 停電！（${r.short}足りない）</b>`:'<b class="okc">✅ 足りた</b>'}</td><td class="${r.profit>=0?'okc':'ng'}">${sg(r.profit)}</td></tr>`).join('')}</table>
+  <p class="small">利益 ＝ 電気を売ったお金 − 燃料代 − 停電の損。CO2も1年分たまります。</p></div>`,buttons:[{label:'次へ ▶',v:1}]});
+ const fixed=[];G.P.forEach(p=>{p.broken.forEach(b=>b.left--);p.broken.filter(b=>b.left<=0).forEach(b=>fixed.push(`${esc(p.name)}さんの${PM[b.id].i}${PM[b.id].n}`));p.broken=p.broken.filter(b=>b.left>0);});
+ if(fixed.length){sfx('good');renderSide();await banner('🔧 修理が終わった！',fixed.join('、'),'#2fae6a',1500);}}
+
+/* ===== 市長会議（全員で多数決） ===== */
+function voteModal(v){return new Promise(res=>{const ov=$('modal'),sel={};
+ const draw=()=>{const a=Object.values(sel).filter(x=>x==='a').length,b=Object.values(sel).filter(x=>x==='b').length,all=Object.keys(sel).length===G.P.length;
+  const was=!!$('mwrap').querySelector('.mbox.vote');$('mwrap').innerHTML=`<div class="mbox gold vote ${was?'still':''}"><div class="nh" style="display:inline-block;background:#22313a;color:#fff;border-radius:999px;padding:2px 16px;font-weight:800">🏛️ 市長会議（全員で多数決）</div><div class="micon">${v.i}</div><h2>${v.t}</h2>
+  <div class="riskbox" style="grid-template-columns:1fr 1fr"><div><b>Ａ：${v.a.l}</b><br><span class="small">${v.a.d}</span></div><div><b>Ｂ：${v.b.l}</b><br><span class="small">${v.b.d}</span></div></div>
+  <table class="vt">${G.P.map((p,i)=>`<tr><td><span class="dot" style="background:${p.color}">${i+1}</span> ${esc(p.name)}</td><td><button class="vb ${sel[i]==='a'?'on':''}" data-p="${i}" data-v="a">Ａ</button> <button class="vb ${sel[i]==='b'?'on':''}" data-p="${i}" data-v="b">Ｂ</button></td></tr>`).join('')}</table>
+  <p><b>Ａ ${a}票 ／ Ｂ ${b}票</b>${all?'':'　<span class="small">（全員が選ぶと決定できます）</span>'}</p>
+  <div class="mbtns"><button id="vdone" ${all?'':'disabled'}>決定する ▶</button></div></div>`;
+  $('mwrap').querySelectorAll('.vb').forEach(el=>el.onclick=()=>{sel[el.dataset.p]=el.dataset.v;sfx('vote');draw();});
+  $('vdone').onclick=()=>{ov.classList.add('hidden');res({a,b});};};
+ draw();ov.classList.remove('hidden');});}
+async function cityVote(){let av=VOTES.filter(v=>!G.vused.includes(v.t));if(!av.length){G.vused=[];av=VOTES;}
+ const v=pick(av);G.vused.push(v.t);sfx('vote');
+ const r=await voteModal(v);let win=r.a>r.b?'a':r.b>r.a?'b':null;
+ if(!win){await banner('同じ票数！ ルーレットで決めよう','偶数ならＡ、奇数ならＢ','#2a6fd6',1200);const n=await spinWheel();win=n%2===0?'a':'b';}
+ const o=v[win];let m=o.m||0,msg='';
+ if(o.gamble){const n=await spinWheel();if(n>=6){m=40;msg=`ルーレット ${n}：大成功！`;}else{m=-20;msg=`ルーレット ${n}：うまくいかなかった…`;}}
+ G.P.forEach(p=>{p.money+=m;if(o.co2)p.co2=Math.max(0,p.co2+o.co2);if(o.shield)p.shield=1;});
+ if(o.grid)G.grid+=o.grid;if(o.demNext)G.demNext=o.demNext;
+ sfx(m>=0?'fan':'bad');if(m>0)confetti(40);renderSide();
+ await modal({icon:v.i,cls:m>=0?'good':'warn',title:`市長会議の結果：${win==='a'?'Ａ':'Ｂ'}「${o.l}」に決定！`,body:`Ａ ${r.a}票 ／ Ｂ ${r.b}票<br>${msg?`<b>${msg}</b><br>`:''}全員 <b class="${m>=0?'okc':'ng'}">${sg(m)}</b>${o.grid?'<br>🗼 これから、足りない電気を助け合えます！':''}${o.demNext?'<br>💡 次の決算で、使う電気が1割へります！':''}${o.co2?'<br>🌳 全員のCO2が10へった！':''}${o.shield?'<br>⛑️ 次の災害マスで、発電所が止まりません！':''}`,buttons:[OK]});
+ renderSide();}
+
+/* ===== 進行 ===== */
+async function endTurn(){G.busy=true;if(G.ended)return;
+ G.cur=(G.cur+1)%G.P.length;
+ if(G.cur===0){await yearEnd();if(G.ended)return;
+  if(G.year>=G.years)return finish();
+  if(G.year%2===0)await cityVote();
+  G.year++;setCenter();renderHud();focus(CP().node);
+  await banner(`📅 ${yr(G.year)}年`,G.year===G.years?'いよいよ最後の年！':`のこり${G.years-G.year+1}年`,'#2a6fd6',1200);
+  if(G.year===G.years-1){sfx('fan');fireworks(3);await modal({icon:'🔥',cls:'gold',title:'ラストスパート！ のこり2年',body:'ここから最後まで、<b>年末の決算の利益が2倍</b>！ まだまだ逆転できる！',buttons:[{label:'いくぞ！ ▶',v:1}]});}
+  await yearStart();}
+ await turnStart();}
+
+/* ===== 結果発表 ===== */
+function finish(){G.ended=true;$('modal').classList.add('hidden');
+ const minCo2=Math.min(...G.P.map(p=>p.co2));
+ const R=G.P.map(p=>{const val=valOf(p),t=[];if(p.bo===0)t.push(['⚡','停電ゼロの市',30]);if(p.co2===minCo2)t.push(['🌏','CO2がいちばん少ない市',30]);
+  const tb=t.reduce((a,x)=>a+x[2],0);return{p,val,t,tb,score:p.money+val-p.co2+tb};});
+ const ranked=[...R].sort((a,b)=>b.score-a.score);let k=ranked.length;
+ app.innerHTML=`<div class="card hero"><div class="trophy">🏆</div><h2>結果発表</h2><p>${yr(G.year)}年まで、おつかれさまでした！</p>
+ <p class="small">得点 ＝ お金 ＋ 発電所の価値（買った値段の半分） − CO2の後始末代（CO2 1につき1億円） ＋ 称号ボーナス</p></div>
+ <div class="card"><h2>🎖️ 称号ボーナス（+30億円）</h2><table class="fin">${R.map(r=>`<tr><td><span class="dot" style="background:${r.p.color}">${G.P.indexOf(r.p)+1}</span> ${esc(r.p.name)}</td><td>${r.t.map(x=>`<span class="ttl">${x[0]} ${x[1]}</span>`).join('')||'—'}</td></tr>`).join('')}</table></div>
+ <div class="card"><h2>👑 順位</h2><table class="fin"><tr><th>順位</th><th>市長</th><th>得点</th><th>お金</th><th>発電所</th><th>CO2</th><th>停電</th><th>災害</th><th>ガチャ</th></tr>
+ ${ranked.map((r,i)=>`<tr class="hid" id="rk${i}"><td><b>${['🥇','🥈','🥉'][i]||''} ${i+1}位</b></td><td>${esc(r.p.name)}</td><td class="bigscore">${r.score.toLocaleString()}</td><td>${fmt(r.p.money)}</td><td>${plIcons(r.p)}<br><span class="small">価値 ${fmt(r.val)}</span></td><td>${r.p.co2}</td><td>${r.p.bo}回</td><td>${r.p.hit}回</td><td>${r.p.gacha}回</td></tr>`).join('')}</table>
+ <div class="row" style="justify-content:center;margin-top:12px"><button id="rev" class="big">🥁 ${ranked.length}位から発表！</button></div></div>
+ <div id="after" style="display:none"><div class="card"><h2>⚖️ 発電所のよい面 ⇔ こまる面</h2><table><tr><th>発電所</th><th>よい面</th><th>こまる面</th></tr>
+  <tr><td>🪨 石炭火力</td><td>燃料が安い</td><td>CO2がとても多い</td></tr><tr><td>🔥 LNG火力</td><td>安定してたくさん発電</td><td>燃料は輸入。世界のできごとで値段が変わる</td></tr>
+  <tr><td>☀️🌬️ 太陽光・風力</td><td>CO2ゼロ・燃料いらず</td><td>天気しだいで発電がへる</td></tr><tr><td>⚛️ 原子力</td><td>少しの燃料でたくさん発電</td><td>地震のとき止まる。数に限りがある</td></tr></table></div>
+  <div class="card qcard"><h2>💬 班で話し合おう</h2><ol><li>あなたの市がいちばん困ったできごとは？ どの発電所があれば防げた？</li><li>停電しないためには、どんな組み合わせがよい？</li><li>災害で発電所が止まったとき、どうやって停電をふせいだ？</li><li>大ルーレットでプラスとマイナスが決まったとき、どう作戦を変えた？</li></ol></div>
+  <div class="row" style="justify-content:center;margin-bottom:20px"><button id="again" class="sub">⚡ 同じメンバーでもう一度</button><button class="sub" id="reset">設定にもどる</button></div></div>`;
+ $('rev').onclick=async()=>{if(k<=0)return;$('rev').disabled=true;k--;const r=ranked[k];sfx(k===0?'fan':'news');
+  await banner(`${k+1}位は…`,`${esc(r.p.name)}さん！`,r.p.color,1300);const row=$('rk'+k);row.classList.remove('hid');row.classList.add('shw');
+  if(k===0){fireworks(6);confetti(100);$('rev').style.display='none';$('after').style.display='';}
+  else{$('rev').disabled=false;$('rev').textContent=`🥁 次は ${k}位！`;}};
+ $('again').onclick=startGame;$('reset').onclick=renderSetup;window.scrollTo(0,0);}
+
+renderSetup();
+
+</script>
+</body>
+</html>
