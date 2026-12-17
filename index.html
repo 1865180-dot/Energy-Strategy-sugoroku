@@ -301,6 +301,17 @@ tr.hid td{opacity:0}tr.shw td{animation:pop .5s both}
 .rarity{display:flex;gap:6px;justify-content:center;margin-top:8px}.rarity span{color:#fff;font-weight:800;border-radius:999px;padding:2px 12px;font-size:.95rem}
 
 .still .card,.still .plc,.mbox.still,.still .mbox{animation:none!important}
+
+.sq.L{background:linear-gradient(135deg,#7bd88f,#1f9d55);border:4px solid #fff59d}
+/* iPhoneなどで、立っている絵が消えないように */
+.tilt,.map,.nd,.bb,.pawn,.pawn .pst{-webkit-transform-style:preserve-3d}
+.board-base{transform:translateZ(-8px)}
+.bb>.up{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx)));-webkit-backface-visibility:visible;backface-visibility:visible}
+.deco>.up{filter:none;text-shadow:0 5px 3px rgba(0,0,0,.25)}
+.pawn .pst{transform:translateZ(3px) rotateX(calc(-1 * var(--rx)))}
+.pawn .pchar{filter:none;text-shadow:0 3px 2px rgba(0,0,0,.35)}
+@keyframes sway{from{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) rotate(-4deg)}to{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) rotate(4deg)}}
+@keyframes popup{0%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(0)}70%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(1.4)}100%{transform:translateX(-50%) translateZ(3px) rotateX(calc(-1 * var(--rx))) scale(1)}}
 </style>
 </head>
 <body>
@@ -432,8 +443,8 @@ function supplyOf(p,f={}){let s=0,lost=0;
  const backup=Math.min(own(p,'bat')*4,Math.round(lost));return{s:Math.round(s),lost:Math.round(lost),backup,tot:Math.round(s)+backup};}
 
 /* ===== 盤面（30マスの周回コース） ===== */
-const TYPE={S:['🏁','スタート'],A:['🏗️','建て増し'],G:['🎰','ガチャ'],D:['🌪️','災害'],W:['⛅','天気'],N:['🌍','世界'],T:['💡','技術'],V:['🗣️','市民の声'],Q:['❓','クイズ'],R:['🎲','大勝負'],M:['💴','電力市場']};
-const LOOP='S A W Q D A G N M T A Q W V D A N G R T A V Q N D A M G R N'.split(' ');
+const TYPE={S:['🏁','スタート'],A:['🏗️','建て増し'],G:['🎰','ガチャ'],D:['🌪️','災害'],L:['🍀','ラッキー'],W:['⛅','天気'],N:['🌍','世界'],T:['💡','技術'],V:['🗣️','市民の声'],Q:['❓','クイズ'],R:['🎲','大勝負'],M:['💴','電力市場']};
+const LOOP='S A W Q D A G N M T A L W V D A N G R T A L Q N D A M G R L'.split(' ');
 const NODES=LOOP.map((t,i)=>{let x,y;if(i<=8){x=170+i*185;y=170;}else if(i<=14){x=1650;y=170+(i-8)*126;}else if(i<=23){x=1650-(i-15)*185;y=1052;}else{x=170;y=1052-(i-23)*126;}return{i,t,x,y};});
 const NN=NODES.length;
 const DECO=['🏭','☀️','🌬️','💧','♨️','⚛️','🌳','🏙️','🔋','🚢','🌋','🏠'];
@@ -534,12 +545,6 @@ const QZ=[
  {q:'停電を起こさないために、電力会社が気をつけていることは？',a:['使う量とつくる量を、いつも同じにする','できるだけ発電を止める','夜だけ発電する'],k:0,m:'電気はためにくいので、使う量に合わせて発電する量を細かく調整しています。'},
  {q:'水力発電は、水の何を利用している？',a:['高い所から流れ落ちる力','水の色','水のにおい'],k:0,m:'ダムにためた水を落として水車を回し、発電します。'}];
 const RISKS=[{t:'新しい発電技術に、大きくお金を出す？',i:'💡'},{t:'燃料を外国から一気に買いだめする？',i:'🚢'},{t:'電気を高く売る、大きな契約をする？',i:'📝'},{t:'海の上の大きな風車の計画に参加する？',i:'🌊'}];
-const VOTES=[
- {t:'となりの市と送電線をつないで、電気を助け合う？',i:'🗼',a:{l:'つなぐ',m:-20,grid:3,d:'全員 −20億円。これから、足りない電気を3まで助けてもらえる'},b:{l:'つながない',m:10,d:'全員 +10億円'}},
- {t:'みんなで節電キャンペーンをする？',i:'💡',a:{l:'する',m:-10,demNext:.9,d:'全員 −10億円。次の決算で使う電気が1割へる'},b:{l:'しない',m:10,d:'全員 +10億円'}},
- {t:'みんなで木を植えて、CO2を減らす？',i:'🌳',a:{l:'植える',m:-15,co2:-10,d:'全員 −15億円。全員のCO2が10へる'},b:{l:'植えない',m:10,d:'全員 +10億円'}},
- {t:'防災訓練をして、災害に備える？',i:'⛑️',a:{l:'備える',m:-15,shield:1,d:'全員 −15億円。次の災害マスで、発電所が止まらない'},b:{l:'やめておく',m:10,d:'全員 +10億円'}},
- {t:'新しい発電技術の研究に、みんなでお金を出す？',i:'🔬',a:{l:'出す',gamble:1,d:'ルーレット6以上で全員 +40億円、5以下で全員 −20億円'},b:{l:'出さない',m:10,d:'全員 +10億円'}}];
 
 /* ===== 状態 ===== */
 let setup={n:4,years:12,pl:Array.from({length:7},()=>({name:''}))};
@@ -563,12 +568,12 @@ function renderSetup(){
   <li>⛅🌍💡🗣️ <b>できごとマス</b>は、持っている発電所しだいで、よくも悪くもなります。</li>
   <li>🏗️ <b>建て増しマス</b>で発電所をふやせます。こわすことはできません。</li>
   <li>🌪️ <b>災害マス</b>では、自分の発電方法が1つ、<b>${BROKEN_YEARS}年間止まります</b>。</li>
+  <li>🍀 <b>ラッキーマス</b>では、いいことが起きます（災害マスと同じ3つ）。</li>
   <li>🎰 <b>ガチャマス</b>でアイテムが手に入ります。</li>
   <li>🎡 <b>4年に1度の大ルーレット</b>で、大きく伸びる発電方法（プラス）と、大きく落ちる発電方法（マイナス）が決まります。</li>
   <li>📰 毎年はじめに、その年の<b>できごと</b>が発表されます。</li>
   <li>💴 電力市場　❓ クイズ　🎲 大勝負　🏁 スタートを通ると補助金。</li>
   <li>💹 全員が1回ずつ回ると<b>年末の決算</b>。電気が足りないと<b>停電</b>！</li>
-  <li>🏛️ 2年ごとに<b>市長会議</b>。全員で多数決。</li>
   <li>🏆 順位は最後の結果発表まで<b>ひみつ</b>。お金＋発電所の価値−CO2の後始末代＋称号で決まります。</li></ul></div>`;
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{setup.n=+b.dataset.n;renderSetup();});
  app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{setup.years=+b.dataset.y;renderSetup();});
@@ -662,7 +667,7 @@ async function move(p,steps){for(let s=steps;s>0;s--){const nx=(p.node+1)%NN;
 
 /* ===== マスの出来事 ===== */
 async function land(p,nd){const t=nd.t;
- if(t==='S')return startBonus(p,false);if(t==='A')return buildSq(p);if(t==='D')return disasterSq(p);if(t==='G')return gachaSq(p);if(CAT[t])return evSquare(p,t);
+ if(t==='S')return startBonus(p,false);if(t==='A')return buildSq(p);if(t==='D')return disasterSq(p);if(t==='L')return luckySq(p);if(t==='G')return gachaSq(p);if(CAT[t])return evSquare(p,t);
  if(t==='Q')return quizSq(p);if(t==='R')return risk(p);if(t==='M')return market(p);}
 async function startBonus(p,pass){const g=pass?20:40;p.money+=g;sfx('coin');renderSide();floatMoney(g);particles({kind:'rise',e:['⚡','💰','✨'],n:14,d:1.5,fs:30});
  if(pass)await banner(`🏁 スタートを通過！ +${g}億円`,'国からの補助金','#d49a00',1300);
@@ -712,7 +717,7 @@ async function risk(p){const r=pick(RISKS),win=60,lose=40,safe=10;
   await modal({icon:'💥',cls:'warn',title:`失敗… −${lose}億円`,body:rkTag('down'),buttons:[OK]});}}
 
 /* ===== 年のはじめ：大ルーレットと今年のできごと ===== */
-const rkTag=r=>`<div class="rk ${r}">${r==='up'?'😄 よかった！':r==='down'?'😣 ざんねん…':'😐 ふつう'}</div>`;
+const rkTag=r=>'';
 async function yearStart(){if((G.year-1)%4===0)await bigRoulette();await yearNews();}
 async function yearNews(){let av=YN.filter(y=>!G.ynUsed.includes(y.t));if(!av.length){G.ynUsed=[];av=YN;}
  const yn=pick(av);G.ynUsed.push(yn.t);G.yn=yn;renderHud();
@@ -757,6 +762,24 @@ async function disasterSq(p){const d=pick(DIS);await eventFx(d.fx);
   <p class="evx">年末の決算${BROKEN_YEARS}回のあいだ（今年と来年）、<b>${PM[id].n}は発電しません</b>。${PM[id].fuel?'燃料代もかかりません。':''}</p>
   <p>⚡ 発電 ${supplyOf(p).tot} ／ 使う電気 ${need()}${supplyOf(p).tot<need()?' <b class="ng">足りない！</b>':''}</p>${rkTag('down')}
   <p class="small">🔧 修理キット（ガチャ）があれば、すぐ直せます。建て増しマスで備えるのも手。</p>`,buttons:[OK]});}
+
+/* ===== ラッキーマス（いいことだけ） ===== */
+const LUCK=[
+ {i:'💰',t:'国の大型補助金',x:'市のエネルギー計画がほめられ、国からお金が出ました。',f:p=>{p.money+=30;return'+30億円！';}},
+ {i:'🏆',t:'エネルギー大賞を受賞',x:'電気を大切にする町として、表彰されました。',f:p=>{p.money+=25;return'+25億円！';}},
+ {i:'🎁',t:'会社からのお礼',x:'市の電気を使う会社が、お礼にお金を出しました。',f:p=>{p.money+=25;return'+25億円！';}},
+ {i:'🎉',t:'市民まつりが大成功',x:'観光客がたくさん来て、市がにぎわいました。',f:p=>{p.money+=20;return'+20億円！';}},
+ {i:'🔧',t:'むりょう点検サービス',x:'点検の会社が、発電所をただで見てくれました。',f:p=>{if(p.broken.length){const b=p.broken.shift();return`止まっていた ${PM[b.id].i}${PM[b.id].n} が、すぐ直った！`;}p.money+=20;return'どこもこわれていなかったので、+20億円！';}},
+ {i:'👟',t:'追い風がふいてきた',x:'次の番、ルーレットの数が +3 になります。',f:p=>{if(p.dash){p.money+=20;return'もう追い風があるので、+20億円！';}p.dash=3;return'次のルーレット +3！';}},
+ {i:'🎰',t:'ガチャ券をもらった',x:'このあと、ガチャを1回むりょうで引けます。',gacha:1}];
+async function luckySq(p){G.lused=G.lused||[];let av=LUCK.filter(e=>!G.lused.includes(e.t));if(!av.length){G.lused=[];av=LUCK;}
+ const e=pick(av);G.lused.push(e.t);
+ sfx('fan');confetti(60);particles({kind:'burst',e:['🍀','✨','🌟'],n:18,d:1.2,fs:32});tint('rgba(150,240,150,.3)',1100);
+ const m0=p.money;const msg=e.gacha?'':e.f(p);renderSide();if(p.money>m0)floatMoney(p.money-m0);
+ await modal({cls:'good',raw:`<span class="evcat" style="background:#2fae6a">🍀 ラッキーマス</span><div class="bigitem">${e.i}</div><h2>${e.t}</h2><p class="evx">${e.x}</p>${msg?`<p class="okc"><b>${msg}</b></p>`:''}`,buttons:[OK]});
+ if(e.gacha){p.luckyG=(p.luckyG||0)+1;const k=rollItem(),it=ITEMS[k],rr=RAR[it.r];p.gacha++;await capsule(rr,it.r);const m=await giveItem(p,k);
+  await modal({cls:it.r==='SR'?'gold':it.r==='R'?'good':'',raw:`<div class="rare" style="background:${rr.c}">${rr.n}</div><div class="bigitem">${it.i}</div><h2>${it.n}</h2><p class="evx">${it.d}</p>${m?`<p class="okc"><b>${m}</b></p>`:''}`,buttons:[OK]});}
+ renderSide();}
 
 /* ===== ガチャ ===== */
 function rollItem(){let r=Math.random()*100,rr='N';for(const k of ['SR','R','N']){if(r<RAR[k].p){rr=k;break;}r-=RAR[k].p;}
@@ -810,35 +833,11 @@ async function yearEnd(){const yn=G.yn||YN[11],f=yn.f;sfx('news');await sleep(RM
  const fixed=[];G.P.forEach(p=>{p.broken.forEach(b=>b.left--);p.broken.filter(b=>b.left<=0).forEach(b=>fixed.push(`${esc(p.name)}さんの${PM[b.id].i}${PM[b.id].n}`));p.broken=p.broken.filter(b=>b.left>0);});
  if(fixed.length){sfx('good');renderSide();await banner('🔧 修理が終わった！',fixed.join('、'),'#2fae6a',1500);}}
 
-/* ===== 市長会議（全員で多数決） ===== */
-function voteModal(v){return new Promise(res=>{const ov=$('modal'),sel={};
- const draw=()=>{const a=Object.values(sel).filter(x=>x==='a').length,b=Object.values(sel).filter(x=>x==='b').length,all=Object.keys(sel).length===G.P.length;
-  const was=!!$('mwrap').querySelector('.mbox.vote');$('mwrap').innerHTML=`<div class="mbox gold vote ${was?'still':''}"><div class="nh" style="display:inline-block;background:#22313a;color:#fff;border-radius:999px;padding:2px 16px;font-weight:800">🏛️ 市長会議（全員で多数決）</div><div class="micon">${v.i}</div><h2>${v.t}</h2>
-  <div class="riskbox" style="grid-template-columns:1fr 1fr"><div><b>Ａ：${v.a.l}</b><br><span class="small">${v.a.d}</span></div><div><b>Ｂ：${v.b.l}</b><br><span class="small">${v.b.d}</span></div></div>
-  <table class="vt">${G.P.map((p,i)=>`<tr><td><span class="dot" style="background:${p.color}">${i+1}</span> ${esc(p.name)}</td><td><button class="vb ${sel[i]==='a'?'on':''}" data-p="${i}" data-v="a">Ａ</button> <button class="vb ${sel[i]==='b'?'on':''}" data-p="${i}" data-v="b">Ｂ</button></td></tr>`).join('')}</table>
-  <p><b>Ａ ${a}票 ／ Ｂ ${b}票</b>${all?'':'　<span class="small">（全員が選ぶと決定できます）</span>'}</p>
-  <div class="mbtns"><button id="vdone" ${all?'':'disabled'}>決定する ▶</button></div></div>`;
-  $('mwrap').querySelectorAll('.vb').forEach(el=>el.onclick=()=>{sel[el.dataset.p]=el.dataset.v;sfx('vote');draw();});
-  $('vdone').onclick=()=>{ov.classList.add('hidden');res({a,b});};};
- draw();ov.classList.remove('hidden');});}
-async function cityVote(){let av=VOTES.filter(v=>!G.vused.includes(v.t));if(!av.length){G.vused=[];av=VOTES;}
- const v=pick(av);G.vused.push(v.t);sfx('vote');
- const r=await voteModal(v);let win=r.a>r.b?'a':r.b>r.a?'b':null;
- if(!win){await banner('同じ票数！ ルーレットで決めよう','偶数ならＡ、奇数ならＢ','#2a6fd6',1200);const n=await spinWheel();win=n%2===0?'a':'b';}
- const o=v[win];let m=o.m||0,msg='';
- if(o.gamble){const n=await spinWheel();if(n>=6){m=40;msg=`ルーレット ${n}：大成功！`;}else{m=-20;msg=`ルーレット ${n}：うまくいかなかった…`;}}
- G.P.forEach(p=>{p.money+=m;if(o.co2)p.co2=Math.max(0,p.co2+o.co2);if(o.shield)p.shield=1;});
- if(o.grid)G.grid+=o.grid;if(o.demNext)G.demNext=o.demNext;
- sfx(m>=0?'fan':'bad');if(m>0)confetti(40);renderSide();
- await modal({icon:v.i,cls:m>=0?'good':'warn',title:`市長会議の結果：${win==='a'?'Ａ':'Ｂ'}「${o.l}」に決定！`,body:`Ａ ${r.a}票 ／ Ｂ ${r.b}票<br>${msg?`<b>${msg}</b><br>`:''}全員 <b class="${m>=0?'okc':'ng'}">${sg(m)}</b>${o.grid?'<br>🗼 これから、足りない電気を助け合えます！':''}${o.demNext?'<br>💡 次の決算で、使う電気が1割へります！':''}${o.co2?'<br>🌳 全員のCO2が10へった！':''}${o.shield?'<br>⛑️ 次の災害マスで、発電所が止まりません！':''}`,buttons:[OK]});
- renderSide();}
-
 /* ===== 進行 ===== */
 async function endTurn(){G.busy=true;if(G.ended)return;
  G.cur=(G.cur+1)%G.P.length;
  if(G.cur===0){await yearEnd();if(G.ended)return;
   if(G.year>=G.years)return finish();
-  if(G.year%2===0)await cityVote();
   G.year++;setCenter();renderHud();focus(CP().node);
   await banner(`📅 ${yr(G.year)}年`,G.year===G.years?'いよいよ最後の年！':`のこり${G.years-G.year+1}年`,'#2a6fd6',1200);
   if(G.year===G.years-1){sfx('fan');fireworks(3);await modal({icon:'🔥',cls:'gold',title:'ラストスパート！ のこり2年',body:'ここから最後まで、<b>年末の決算の利益が2倍</b>！ まだまだ逆転できる！',buttons:[{label:'いくぞ！ ▶',v:1}]});}
